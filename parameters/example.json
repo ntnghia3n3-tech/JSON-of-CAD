@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "name": "plate_with_holes",
+  "units": "mm",
+  "base": {"type": "box", "length": 100, "width": 60, "height": 10},
+  "operations": [
+    {"operation": "subtract", "shape": {"type": "cylinder", "radius": 2.5, "height": 10, "position": [-35, -15, 0]}},
+    {"operation": "subtract", "shape": {"type": "cylinder", "radius": 2.5, "height": 10, "position": [35, -15, 0]}},
+    {"operation": "subtract", "shape": {"type": "cylinder", "radius": 2.5, "height": 10, "position": [-35, 15, 0]}},
+    {"operation": "subtract", "shape": {"type": "cylinder", "radius": 2.5, "height": 10, "position": [35, 15, 0]}}
+  ]
+}
