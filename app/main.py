@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from build123d import Box, Cylinder, Part, Pos, export_step
+from build123d import Box, Cylinder, Pos, export_step
 
 
 def _positive(value, label):
@@ -32,13 +32,20 @@ def shape_from_json(spec):
         height = _positive(spec.get("height"), "height")
         from build123d import Polygon, extrude
         profile = Polygon(*[(float(p[0]), float(p[1])) for p in points])
-        shape = extrude(profile, amount=height)
+        shape = Pos(0, 0, -height / 2) * extrude(profile, amount=height)
     else:
         raise ValueError(f"Unsupported shape type: {kind!r}")
     return Pos(x, y, z) * shape
 
 
 def build_model(data):
+    from jsonschema import Draft202012Validator
+    schema_path = Path(__file__).resolve().parents[1] / "schemas" / "model.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda error: list(error.absolute_path))
+    if errors:
+        details = "; ".join(f"/{'/'.join(map(str, error.absolute_path))}: {error.message}" for error in errors)
+        raise ValueError(f"JSON schema validation failed: {details}")
     if data.get("units", "mm") != "mm":
         raise ValueError("Only millimeters are supported in version 1")
     base = data.get("base")

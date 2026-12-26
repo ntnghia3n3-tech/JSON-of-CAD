@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ntnghia3n3-tech/JSON-of-CAD/blob/main/schemas/model.schema.json",
+  "title": "JSON of CAD model",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "units", "base", "operations"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "name": {"type": "string", "minLength": 1},
+    "units": {"const": "mm"},
+    "base": {"$ref": "#/$defs/box"},
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "shape"],
+        "properties": {
+          "operation": {"enum": ["add", "subtract"]},
+          "shape": {"oneOf": [
+            {"$ref": "#/$defs/box"},
+            {"$ref": "#/$defs/cylinder"},
+            {"$ref": "#/$defs/triangular_prism"}
+          ]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "coordinate": {"type": "number"},
+    "position": {
+      "type": "array", "prefixItems": [{"$ref": "#/$defs/coordinate"}, {"$ref": "#/$defs/coordinate"}, {"$ref": "#/$defs/coordinate"}],
+      "minItems": 3, "maxItems": 3
+    },
+    "box": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "length", "width", "height"],
+      "properties": {"type": {"const": "box"}, "length": {"$ref": "#/$defs/positive"}, "width": {"$ref": "#/$defs/positive"}, "height": {"$ref": "#/$defs/positive"}, "position": {"$ref": "#/$defs/position"}}
+    },
+    "cylinder": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "radius", "height"],
+      "properties": {"type": {"const": "cylinder"}, "radius": {"$ref": "#/$defs/positive"}, "height": {"$ref": "#/$defs/positive"}, "position": {"$ref": "#/$defs/position"}}
+    },
+    "triangular_prism": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "vertices", "height"],
+      "properties": {
+        "type": {"const": "triangular_prism"},
+        "vertices": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/coordinate"}}},
+        "height": {"$ref": "#/$defs/positive"}, "position": {"$ref": "#/$defs/position"}
+      }
+    }
+  }
+}
