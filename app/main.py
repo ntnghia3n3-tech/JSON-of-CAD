@@ -1,13 +1,14 @@
 """Build a CAD model from a JSON specification."""
 import argparse
 import json
+import math
 from pathlib import Path
 
 from build123d import Box, Cylinder, Pos, export_step
 
 
 def _positive(value, label):
-    if not isinstance(value, (int, float)) or isinstance(value, bool) or value <= 0:
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value <= 0:
         raise ValueError(f"{label} must be a positive number")
     return float(value)
 
@@ -29,9 +30,14 @@ def shape_from_json(spec):
         points = spec.get("vertices")
         if not isinstance(points, list) or len(points) != 3 or any(len(p) != 2 for p in points):
             raise ValueError("triangular_prism.vertices must contain three [x, y] points")
+        points = [(float(p[0]), float(p[1])) for p in points]
+        area2 = abs((points[1][0] - points[0][0]) * (points[2][1] - points[0][1]) -
+                    (points[1][1] - points[0][1]) * (points[2][0] - points[0][0]))
+        if not math.isfinite(area2) or area2 <= 1e-12:
+            raise ValueError("triangular_prism.vertices must form a non-degenerate triangle")
         height = _positive(spec.get("height"), "height")
         from build123d import Polygon, extrude
-        profile = Polygon(*[(float(p[0]), float(p[1])) for p in points])
+        profile = Polygon(*points)
         shape = Pos(0, 0, -height / 2) * extrude(profile, amount=height)
     else:
         raise ValueError(f"Unsupported shape type: {kind!r}")
@@ -67,6 +73,10 @@ def build_model(data):
                 raise ValueError(f"operations[{index}].operation must be add or subtract")
         except Exception as exc:
             raise ValueError(f"Boolean operation {index} failed: {exc}") from exc
+        if result is None or result.is_empty:
+            raise ValueError(f"Boolean operation {index} produced an empty model")
+        if not result.is_valid:
+            raise ValueError(f"Boolean operation {index} produced invalid geometry")
     if not result.is_valid:
         raise ValueError("Resulting model is not a valid solid")
     return result
