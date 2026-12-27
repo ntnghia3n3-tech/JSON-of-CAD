@@ -21,6 +21,7 @@ class MainWindow(QMainWindow):
         self.current_path = Path(initial_file) if initial_file else None
         self.model = None
         self.built_text = None
+        self.saved_text = None
 
         self.editor = QPlainTextEdit()
         self.editor.setPlaceholderText("Open or enter a JSON model")
@@ -53,6 +54,27 @@ class MainWindow(QMainWindow):
             toolbar.addWidget(button)
         if self.current_path and self.current_path.exists():
             self.editor.setPlainText(self.current_path.read_text(encoding="utf-8"))
+            self.saved_text = self.editor.toPlainText()
+        self._update_title()
+
+    def _update_title(self):
+        filename = self.current_path.name if self.current_path else "Untitled"
+        dirty = self.editor.toPlainText() != self.saved_text
+        self.setWindowTitle("{}{} — JSON of CAD".format("*" if dirty else "", filename))
+
+    def _confirm_discard(self):
+        if self.editor.toPlainText() == self.saved_text:
+            return True
+        answer = QMessageBox.question(
+            self, "Unsaved changes", "Save changes before continuing?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard |
+            QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Save)
+        if answer == QMessageBox.StandardButton.Cancel:
+            return False
+        if answer == QMessageBox.StandardButton.Save:
+            self.save_json()
+            return self.editor.toPlainText() == self.saved_text
+        return True
 
     def _data(self):
         try:
@@ -62,8 +84,9 @@ class MainWindow(QMainWindow):
                 exc.lineno, exc.colno, exc.msg)) from exc
 
     def _mark_stale(self):
+        self._update_title()
         if self.model is not None and self.editor.toPlainText() != self.built_text:
-            self.status.setText("JSON changed; build again before exporting")
+            self.status.setText("Model is out of date. Build again before exporting.")
 
     def validate(self):
         try:
@@ -71,7 +94,8 @@ class MainWindow(QMainWindow):
             self.status.setText("JSON is valid")
             return True
         except Exception as exc:
-            self.status.setText(str(exc))
+            self.status.setText("Validation failed: {}".format(exc))
+            QMessageBox.warning(self, "Validation failed", str(exc))
             return False
 
     def build(self):
@@ -86,6 +110,7 @@ class MainWindow(QMainWindow):
                 bounds.X, bounds.Y, bounds.Z, len(model.solids())))
         except Exception as exc:
             self.status.setText("Build failed: {}".format(exc))
+            QMessageBox.critical(self, "Build failed", str(exc))
 
     def _current_model(self):
         if self.model is None or self.built_text != self.editor.toPlainText():
@@ -113,10 +138,21 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Export failed", str(exc))
 
     def open_json(self):
+        if not self._confirm_discard():
+            return
         filename, _ = QFileDialog.getOpenFileName(self, "Open JSON", "", "JSON (*.json)")
         if filename:
-            self.current_path = Path(filename)
-            self.editor.setPlainText(self.current_path.read_text(encoding="utf-8"))
+            try:
+                content = Path(filename).read_text(encoding="utf-8")
+                self.current_path = Path(filename)
+                self.editor.setPlainText(content)
+                self.saved_text = content
+                self.model = None
+                self.built_text = None
+                self.status.setText("Opened {}. Validate or build the model.".format(self.current_path.name))
+                self._update_title()
+            except OSError as exc:
+                QMessageBox.critical(self, "Open failed", str(exc))
 
     def save_json(self):
         if self.current_path is None:
@@ -124,5 +160,16 @@ class MainWindow(QMainWindow):
             if not filename:
                 return
             self.current_path = Path(filename)
-        self.current_path.write_text(self.editor.toPlainText(), encoding="utf-8")
-        self.status.setText("Saved: {}".format(self.current_path))
+        try:
+            self.current_path.write_text(self.editor.toPlainText(), encoding="utf-8")
+            self.saved_text = self.editor.toPlainText()
+            self.status.setText("Saved: {}".format(self.current_path))
+            self._update_title()
+        except OSError as exc:
+            QMessageBox.critical(self, "Save failed", str(exc))
+
+    def closeEvent(self, event):
+        if self._confirm_discard():
+            event.accept()
+        else:
+            event.ignore()
