@@ -6,7 +6,9 @@ Parametric CAD model builder driven by JSON. The first version uses a box as the
 
 `app/geometry_builder.py` is the independent geometry core. It accepts a parsed JSON object, validates it against `schemas/model.schema.json`, and returns a build123d model after applying operations in order. It has no GUI or command-line dependency. `app/main.py` is a thin CLI that reads JSON and exports STEP.
 
-All shapes are centered at `position` (default `[0, 0, 0]`). Cylinders use the Z axis. Triangular prisms use three XY vertices and are extruded symmetrically around their center along Z. See `docs/JSON_SCHEMA.md` for the complete format.
+Box and cylinder primitives are centered at `position` (default `[0, 0, 0]`). Cylinders use the Z axis. Triangular prisms use three XY vertices, extrude symmetrically around local Z, and translate the vertex coordinate frame by `position`. See `docs/JSON_SCHEMA.md` for the complete format.
+
+For image-to-JSON instructions, dimension certainty guidance, and a supported-feature checklist, see `docs/AI_GUIDE.md`.
 
 ## Setup
 
