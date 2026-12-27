@@ -83,7 +83,7 @@ def build_model(data, schema_path=None):
                 result = result - tool
         except Exception as exc:
             raise ValueError("Boolean operation {} failed: {}".format(index, exc)) from exc
-        if result is None or result.is_empty or not result.is_valid:
+        if result is None or len(result.solids()) == 0 or not result.is_valid:
             raise ValueError("Boolean operation {} produced empty or invalid geometry".format(index))
     if not result.is_valid:
         raise ValueError("Resulting model is not valid geometry")
