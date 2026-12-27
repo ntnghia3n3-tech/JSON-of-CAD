@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QFileDialog, QLabel, QMainWindow, QMessageBox,
                                QPushButton, QPlainTextEdit, QSplitter, QToolBar,
                                QVBoxLayout, QWidget)
@@ -11,12 +12,13 @@ from build123d import export_step
 from app.geometry_builder import build_model, validate_document
 from app.preview_widget import PreviewWidget
 from app.view_exporter import export_views
+from app.version import __version__
 
 
 class MainWindow(QMainWindow):
     def __init__(self, initial_file=None):
         super().__init__()
-        self.setWindowTitle("JSON of CAD")
+        self.setWindowTitle("JSON of CAD v{}".format(__version__))
         self.resize(1280, 820)
         self.current_path = Path(initial_file) if initial_file else None
         self.model = None
@@ -45,6 +47,16 @@ class MainWindow(QMainWindow):
 
         toolbar = QToolBar("Actions", self)
         self.addToolBar(toolbar)
+        undo_action = QAction("Undo", self)
+        undo_action.setShortcut(QKeySequence.StandardKey.Undo)
+        undo_action.triggered.connect(self.editor.undo)
+        redo_action = QAction("Redo", self)
+        redo_action.setShortcut(QKeySequence.StandardKey.Redo)
+        redo_action.triggered.connect(self.editor.redo)
+        self.addAction(undo_action)
+        self.addAction(redo_action)
+        toolbar.addAction(undo_action)
+        toolbar.addAction(redo_action)
         for title, callback in (("Open", self.open_json), ("Save", self.save_json),
                                 ("Validate", self.validate), ("Build", self.build),
                                 ("Export STEP", self.export_step),
@@ -60,7 +72,7 @@ class MainWindow(QMainWindow):
     def _update_title(self):
         filename = self.current_path.name if self.current_path else "Untitled"
         dirty = self.editor.toPlainText() != self.saved_text
-        self.setWindowTitle("{}{} — JSON of CAD".format("*" if dirty else "", filename))
+        self.setWindowTitle("{}{} — JSON of CAD v{}".format("*" if dirty else "", filename, __version__))
 
     def _confirm_discard(self):
         if self.editor.toPlainText() == self.saved_text:

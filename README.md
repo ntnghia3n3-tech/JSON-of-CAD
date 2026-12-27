@@ -20,4 +20,4 @@ The command line MVP builds and validates geometry and exports STEP. To use the 
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Validation/build errors are shown in a dialog and status area. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.2.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Validation/build errors are shown in a dialog and status area. Export is blocked until the current editor text has been built.
