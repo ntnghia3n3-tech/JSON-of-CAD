@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from build123d import export_step
 
 from app.geometry_builder import build_model, shape_from_json
 
@@ -37,3 +38,36 @@ def test_rejects_unknown_shape():
 def test_rejects_degenerate_triangle():
     with pytest.raises(ValueError, match="non-degenerate"):
         shape_from_json({"type": "triangular_prism", "vertices": [[0, 0], [1, 1], [2, 2]], "height": 5})
+
+
+def test_add_box_extends_base_bounds():
+    model = build_model({"schema_version": "1.0", "name": "joined", "units": "mm",
+                         "base": {"type": "box", "length": 10, "width": 10, "height": 10},
+                         "operations": [{"operation": "add", "shape": {
+                             "type": "box", "length": 4, "width": 4, "height": 4,
+                             "position": [7, 0, 0]}}]})
+    bounds = model.bounding_box().size
+    assert bounds.X == pytest.approx(13)
+    assert len(model.solids()) == 1
+
+
+def test_triangular_prism_is_centered_on_z():
+    model = build_model({"schema_version": "1.0", "name": "triangle", "units": "mm",
+                         "base": {"type": "box", "length": 40, "width": 40, "height": 10},
+                         "operations": [{"operation": "add", "shape": {
+                             "type": "triangular_prism", "vertices": [[0, 0], [8, 0], [0, 6]],
+                             "height": 10}}]})
+    bounds = model.bounding_box()
+    assert bounds.min.Z == pytest.approx(-5)
+    assert bounds.max.Z == pytest.approx(5)
+    assert len(model.solids()) == 1
+
+
+def test_step_export_creates_nonempty_file(tmp_path):
+    model = build_model({"schema_version": "1.0", "name": "export", "units": "mm",
+                         "base": {"type": "box", "length": 12, "width": 8, "height": 3},
+                         "operations": []})
+    output = tmp_path / "export.step"
+    export_step(model, str(output))
+    assert output.is_file()
+    assert output.stat().st_size > 0
