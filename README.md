@@ -13,3 +13,7 @@ All shapes are centered at `position` (default `[0, 0, 0]`). Cylinders use the Z
 Use Python 3.10 or newer, install `requirements.txt`, then run `python -m app.main parameters/example.json --step output/example.step`.
 
 The command line MVP builds and validates geometry and exports STEP. To use the geometry core directly, import `build_model` from `app.geometry_builder` and pass it a parsed model document.
+
+## Preview and view images
+
+`app.preview_widget.PreviewWidget` is an embeddable PySide6/VTK widget. Call `show_model(model)` with the result of `build_model(data)`; mouse drag rotates, wheel zooms, and the standard VTK trackball style pans. `app.view_exporter.export_views(model, output_dir)` writes isometric, front, top, side, and `model_3D.png` images. This preview uses a triangulated STL mesh for display; STEP export remains based on the original CAD solid.

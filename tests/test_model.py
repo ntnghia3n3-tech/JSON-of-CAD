@@ -5,6 +5,7 @@ import pytest
 from build123d import export_step
 
 from app.geometry_builder import build_model, shape_from_json
+from app.view_exporter import export_views
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,3 +72,12 @@ def test_step_export_creates_nonempty_file(tmp_path):
     export_step(model, str(output))
     assert output.is_file()
     assert output.stat().st_size > 0
+
+
+def test_view_export_writes_all_pngs(tmp_path):
+    model = build_model({"schema_version": "1.0", "name": "views", "units": "mm",
+                         "base": {"type": "box", "length": 12, "width": 8, "height": 3},
+                         "operations": []})
+    paths = export_views(model, tmp_path, width=320, height=240)
+    assert len(paths) == 5
+    assert all(path.is_file() and path.stat().st_size > 0 for path in paths)
