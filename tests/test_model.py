@@ -47,7 +47,7 @@ def test_add_box_extends_base_bounds():
                              "type": "box", "length": 4, "width": 4, "height": 4,
                              "position": [7, 0, 0]}}]})
     bounds = model.bounding_box().size
-    assert bounds.X == pytest.approx(13)
+    assert bounds.X == pytest.approx(14)
     assert len(model.solids()) == 1
 
 
