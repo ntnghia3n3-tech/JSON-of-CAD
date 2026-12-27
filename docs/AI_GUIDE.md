@@ -16,7 +16,7 @@ Read this file first, then consult `docs/JSON_SCHEMA.md` for the field definitio
 - Units are millimeters (`"units": "mm"`). Axes are right-handed XYZ.
 - Box and cylinder primitives are centered on their own local origin. `position`, when present, translates that origin; omitted position means `[0, 0, 0]`.
 - A cylinder axis is always Z. Schema 1.0 does not expose rotation or arbitrary axes.
-- A triangular prism uses exactly three `[x, y]` vertices in the XY plane and is extruded symmetrically around local Z by `height`. Its `position` translates the vertex coordinate frame. To make the prism centered at the model origin, choose vertices centered around `[0, 0]`.
+- A triangular prism uses exactly three `[x, y]` vertices in the XY plane and is extruded symmetrically around local Z by `height`. Its `position` translates the vertex coordinate frame. Vertices may be listed clockwise or counter-clockwise. To make the prism centered at the model origin, choose vertices centered around `[0, 0]`.
 - `base` must be a box. Operations are applied sequentially to the result produced so far; order can change the result.
 - `add` and `subtract` are the only supported operations. Unsupported shape types, rotation fields, and extra properties are rejected.
 - Dimensions must be positive. Triangle vertices must not be collinear. The Boolean result must remain valid and contain at least one solid.

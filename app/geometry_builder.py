@@ -64,7 +64,10 @@ def shape_from_json(spec):
             raise ValueError("triangular_prism.vertices must form a non-degenerate triangle")
         height = _positive(spec.get("height"), "height")
         from build123d import Polygon, extrude
-        solid = Pos(0, 0, -height / 2) * extrude(Polygon(*points), amount=height)
+        # align=None keeps the vertex coordinates (the default re-centers the triangle).
+        # dir=+Z keeps clockwise triangles from being extruded downwards.
+        face = Polygon(*points, align=None)
+        solid = Pos(0, 0, -height / 2) * extrude(face, amount=height, dir=(0, 0, 1))
     else:
         raise ValueError("Unsupported shape type: {!r}".format(kind))
     return Pos(*xyz) * solid

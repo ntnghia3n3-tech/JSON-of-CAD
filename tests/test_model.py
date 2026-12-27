@@ -81,3 +81,16 @@ def test_view_export_writes_all_pngs(tmp_path):
     paths = export_views(model, tmp_path, width=320, height=240)
     assert len(paths) == 5
     assert all(path.is_file() and path.stat().st_size > 0 for path in paths)
+
+
+@pytest.mark.parametrize("vertices", [
+    [[10, 10], [30, 10], [10, 30]],   # counter-clockwise
+    [[10, 30], [30, 10], [10, 10]],   # clockwise
+])
+def test_triangular_prism_keeps_vertex_coordinates(vertices):
+    solid = shape_from_json({"type": "triangular_prism", "vertices": vertices,
+                             "height": 4, "position": [1, 2, 3]})
+    bounds = solid.bounding_box()
+    assert (bounds.min.X, bounds.min.Y, bounds.min.Z) == pytest.approx((11, 12, 1))
+    assert (bounds.max.X, bounds.max.Y, bounds.max.Z) == pytest.approx((31, 32, 5))
+    assert solid.volume == pytest.approx(800)
