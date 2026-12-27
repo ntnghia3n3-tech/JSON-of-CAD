@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.main import build_model, shape_from_json
+from app.geometry_builder import build_model, shape_from_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
