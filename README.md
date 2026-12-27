@@ -17,3 +17,7 @@ The command line MVP builds and validates geometry and exports STEP. To use the 
 ## Preview and view images
 
 `app.preview_widget.PreviewWidget` is an embeddable PySide6/VTK widget. Call `show_model(model)` with the result of `build_model(data)`; mouse drag rotates, wheel zooms, and the standard VTK trackball style pans. `app.view_exporter.export_views(model, output_dir)` writes isometric, front, top, side, and `model_3D.png` images. This preview uses a triangulated STL mesh for display; STEP export remains based on the original CAD solid.
+
+## Desktop GUI
+
+Launch with `python -m app.gui_app [path-to-model.json]`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Export is disabled by a clear error until the current editor text has been built.
