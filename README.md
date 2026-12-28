@@ -18,14 +18,18 @@ Use Python 3.10 to 3.13, install `requirements.txt`, then run `python -m app.mai
 
 The command line MVP builds and validates geometry and exports STEP. To use the geometry core directly, import `build_model` from `app.geometry_builder` and pass it a parsed model document.
 
+## Tests
+
+Run `python -m pytest`. The image export tests need a display (on a headless Linux machine use `xvfb-run -a python -m pytest`).
+
 ## Windows quick start
 
 Double-click `run_gui.bat`. The first run creates `.venv` and installs `requirements.txt` (internet needed). You can also drag a JSON file onto `run_gui.bat`.
 
 ## Preview and view images
 
-`app.preview_widget.PreviewWidget` is an embeddable PySide6/VTK widget. Call `show_model(model)` with the result of `build_model(data)`; mouse drag rotates, wheel zooms, and the standard VTK trackball style pans. `app.view_exporter.export_views(model, output_dir)` writes isometric, front, top, side, and `model_3D.png` images. This preview uses a triangulated STL mesh for display; STEP export remains based on the original CAD solid.
+`app.preview_widget.PreviewWidget` is an embeddable PySide6/VTK widget. Call `show_model(model)` with the result of `build_model(data)`; mouse drag rotates, wheel zooms, and the standard VTK trackball style pans. `app.view_exporter.export_views(model, output_dir)` writes isometric, front, top, side, and `model_3D.png` images using parallel (orthographic) projection. The preview and the images use a triangulated STL mesh; STEP export remains based on the original CAD solid.
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.3.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.3.1` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.

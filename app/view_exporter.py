@@ -1,4 +1,5 @@
 """Export consistent PNG views from build123d solids using VTK."""
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -24,10 +25,13 @@ def export_views(model, output_dir, width=1200, height=900):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(suffix="-json-of-cad") as temporary:
         mesh_path = Path(temporary) / "model.stl"
-        export_stl(model, str(mesh_path))
+        if not export_stl(model, str(mesh_path)):
+            raise RuntimeError("Could not write the mesh for image export")
         reader = vtkSTLReader()
         reader.SetFileName(str(mesh_path))
         reader.Update()
+        if reader.GetOutput().GetNumberOfCells() == 0:
+            raise RuntimeError("The mesh for image export is empty")
         for name, (direction, up) in VIEWS.items():
             renderer = vtkRenderer()
             renderer.SetBackground(1.0, 1.0, 1.0)
@@ -39,6 +43,8 @@ def export_views(model, output_dir, width=1200, height=900):
             renderer.AddActor(actor)
             renderer.ResetCamera()
             camera = renderer.GetActiveCamera()
+            # Orthographic views: parallel rays, so size does not depend on depth.
+            camera.ParallelProjectionOn()
             center = actor.GetCenter()
             camera.SetFocalPoint(center)
             camera.SetPosition(*(center[i] + direction[i] * 5000 for i in range(3)))
@@ -53,10 +59,16 @@ def export_views(model, output_dir, width=1200, height=900):
             capture.SetInput(window)
             capture.Update()
             writer = vtkPNGWriter()
-            writer.SetFileName(str(output / (name + "_view.png")))
+            # VTK does not raise on write errors. Write to the temporary folder first,
+            # then copy: copyfile raises OSError if the target cannot be written.
+            image = Path(temporary) / (name + "_view.png")
+            writer.SetFileName(str(image))
             writer.SetInputConnection(capture.GetOutputPort())
             writer.Write()
+            if not image.is_file() or image.stat().st_size == 0:
+                raise RuntimeError("Could not render the {} view".format(name))
+            shutil.copyfile(image, output / image.name)
             if name == "isometric":
-                (output / "model_3D.png").write_bytes((output / "isometric_view.png").read_bytes())
+                shutil.copyfile(image, output / "model_3D.png")
             window.Finalize()
     return [output / (name + "_view.png") for name in VIEWS] + [output / "model_3D.png"]

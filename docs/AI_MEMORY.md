@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-28, version 0.3.0.
+Read this before changing the code. Last update: 2026-12-28, version 0.3.1.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -17,7 +17,8 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 | `app/preview_widget.py` | VTK preview widget |
 | `app/view_exporter.py` | Export view images |
 | `app/version.py` | Application version |
-| `tests/test_model.py` | pytest tests |
+| `tests/test_model.py`, `test_gui.py`, `test_export_cli.py` | pytest tests |
+| `CHANGELOG.md` | Change history |
 | `docs/AI_GUIDE.md`, `docs/JSON_SCHEMA.md` | How to write model JSON |
 
 ## Geometry rules
@@ -37,8 +38,7 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 - `python -m app.gui_app [model.json]`
 
 ## Review status
-- Reviewed: geometry core, schema, GUI, preview widget.
-- Not reviewed yet: view exporter, CLI, all documentation.
+- Reviewed: geometry core, schema, GUI, preview widget, view exporter, CLI, documentation.
 - 3D preview renders on Linux with a virtual display. Never tested: mouse rotate/zoom, `run_gui.bat` on Windows.
 
 ## Known minor issues (not fixed)
@@ -51,5 +51,5 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 Update `CHANGELOG.md`, this file, `README.md` and `app/version.py`.
 
 ## Test status (2026-12-28, Linux with virtual display, build123d 0.10.0)
-- All 16 tests pass with `python -m pytest` in a fresh environment.
+- All tests pass with `python -m pytest` in a fresh environment.
 - Never add `vtk` to `requirements.txt`: it conflicts with `cadquery_vtk` and causes segmentation faults.

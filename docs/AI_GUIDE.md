@@ -20,6 +20,7 @@ Read this file first, then consult `docs/JSON_SCHEMA.md` for the field definitio
 - `base` must be a box. Operations are applied sequentially to the result produced so far; order can change the result.
 - `add` and `subtract` are the only supported operations. Unsupported shape types, rotation fields, and extra properties are rejected.
 - Dimensions must be positive. Triangle vertices must not be collinear. The Boolean result must remain valid and contain at least one solid.
+- No warning is given when an `add` does not touch the body, a `subtract` misses it, or a cut splits it. Check the size and the number of solids after building.
 
 ## Dimension confidence
 

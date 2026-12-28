@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1 - 2026-12-28
+
+### Fixed
+- Image export reported success when a PNG could not be written. It now raises an error.
+- View images used perspective projection. They now use parallel projection: export them again.
+- The command line could not read a JSON file that starts with a BOM.
+- Command line errors printed a full traceback. They now print one line and exit with code 1.
+
+### Added
+- `tests/test_export_cli.py`.
+
+### Documentation
+- `docs/JSON_SCHEMA.md` wrongly said that `position` moves the center of a triangular prism. It is the offset of the vertex coordinates.
+- Added how to run the tests, and a note about operations that give no warning.
+
 ## 0.3.0 - 2026-12-28
 
 ### Fixed (GUI)
@@ -8,7 +23,6 @@
 - A missing file given at startup was accepted silently.
 - A new empty window was marked as modified and asked to save on close.
 - Every Build left a temporary STL file on disk.
-
 - `requirements.txt` installed a second VTK (`vtk`) over `cadquery_vtk`, which crashed image export with a segmentation fault (seen on Linux). The `vtk` line is removed. In an old environment run `pip uninstall -y vtk cadquery_vtk`, then `pip install -r requirements.txt`.
 
 ### Changed
