@@ -3,11 +3,45 @@ import tempfile
 from pathlib import Path
 
 from PySide6.QtWidgets import QWidget, QVBoxLayout
-from build123d import export_stl
+# Needed: registers the OpenGL classes. Without it VTK makes a window that draws nothing.
+import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 from vtkmodules.qt.QVTKRenderWindowInteractor import QVTKRenderWindowInteractor
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper, vtkRenderer
 from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
+
+
+MODEL_COLOR = (0.72, 0.79, 0.87)
+ADD_COLOR = (1.0, 0.55, 0.0)  # orange: base and added blocks
+SUBTRACT_COLOR = (0.88, 0.13, 0.13)  # red: removed blocks
+
+
+def mesh_from_solid(solid):
+    """Triangulate a build123d shape into VTK data."""
+    from build123d import export_stl  # slow to import, see app/gui/cad_loader.py
+
+    # The mesh is read fully into memory, so the temporary file is removed at once.
+    with tempfile.TemporaryDirectory(suffix="-json-of-cad") as temporary:
+        mesh_path = Path(temporary) / "model.stl"
+        if not export_stl(solid, str(mesh_path)):
+            raise RuntimeError("Could not write the preview mesh")
+        reader = vtkSTLReader()
+        reader.SetFileName(str(mesh_path))
+        reader.Update()
+        mesh = reader.GetOutput()
+    if mesh.GetNumberOfCells() == 0:
+        raise RuntimeError("The preview mesh is empty")
+    return mesh
+
+
+def make_actor(mesh, color):
+    mapper = vtkPolyDataMapper()
+    mapper.SetInputData(mesh)
+    mapper.ScalarVisibilityOff()
+    actor = vtkActor()
+    actor.SetMapper(mapper)
+    actor.GetProperty().SetColor(*color)
+    return actor
 
 
 class PreviewWidget(QWidget):
@@ -23,31 +57,53 @@ class PreviewWidget(QWidget):
         self.view.GetRenderWindow().AddRenderer(self.renderer)
         self.view.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
         self.view.Initialize()
+        self.model_actor = None
+        self.highlight_actor = None
+
+    def _render(self):
+        self.view.GetRenderWindow().Render()
 
     def clear(self):
-        """Remove the current model from the view."""
+        """Remove the current model and highlight from the view."""
         self.renderer.RemoveAllViewProps()
-        self.view.GetRenderWindow().Render()
+        self.model_actor = None
+        self.highlight_actor = None
+        self._render()
 
     def show_model(self, model):
-        """Replace current preview mesh from a build123d model."""
-        # The mesh is read fully into memory, so the temporary file is removed at once.
-        with tempfile.TemporaryDirectory(suffix="-json-of-cad") as temporary:
-            mesh_path = Path(temporary) / "model.stl"
-            if not export_stl(model, str(mesh_path)):
-                raise RuntimeError("Could not write the preview mesh")
-            reader = vtkSTLReader()
-            reader.SetFileName(str(mesh_path))
-            reader.Update()
-            mesh = reader.GetOutput()
-        if mesh.GetNumberOfCells() == 0:
-            raise RuntimeError("The preview mesh is empty")
-        mapper = vtkPolyDataMapper()
-        mapper.SetInputData(mesh)
-        actor = vtkActor()
-        actor.SetMapper(mapper)
-        actor.GetProperty().SetColor(0.72, 0.79, 0.87)
+        """Replace current preview mesh from a build123d model. Also removes the highlight."""
+        actor = make_actor(mesh_from_solid(model), MODEL_COLOR)
         self.renderer.RemoveAllViewProps()
+        self.highlight_actor = None
+        self.model_actor = actor
         self.renderer.AddActor(actor)
         self.renderer.ResetCamera()
-        self.view.GetRenderWindow().Render()
+        self._render()
+
+    def show_highlight(self, solid, subtract=False):
+        """Draw one block in another color; the model turns translucent to show hidden parts."""
+        actor = make_actor(mesh_from_solid(solid), SUBTRACT_COLOR if subtract else ADD_COLOR)
+        # Pull the highlight forward a little, so faces shared with the model do not flicker.
+        actor.GetMapper().SetResolveCoincidentTopologyToPolygonOffset()
+        actor.GetMapper().SetRelativeCoincidentTopologyPolygonOffsetParameters(-1.0, -1.0)
+        self._drop_highlight()
+        self.highlight_actor = actor
+        self.renderer.AddActor(actor)
+        if self.model_actor is None:
+            self.renderer.ResetCamera()
+        else:
+            self.model_actor.GetProperty().SetOpacity(0.35)
+            self.renderer.ResetCameraClippingRange()
+        self._render()
+
+    def clear_highlight(self):
+        """Remove the highlight and show the model solid again."""
+        self._drop_highlight()
+        self._render()
+
+    def _drop_highlight(self):
+        if self.highlight_actor is not None:
+            self.renderer.RemoveActor(self.highlight_actor)
+            self.highlight_actor = None
+        if self.model_actor is not None:
+            self.model_actor.GetProperty().SetOpacity(1.0)

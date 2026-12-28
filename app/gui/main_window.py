@@ -2,18 +2,20 @@
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (QFileDialog, QLabel, QMainWindow, QMessageBox,
                                QPushButton, QPlainTextEdit, QSplitter, QTabWidget,
                                QToolBar, QVBoxLayout, QWidget)
-from build123d import export_step
 
-from app.geometry_builder import build_model, validate_document
+from app.gui.cad_loader import CadLoader
+from app.gui.json_blocks import block_at, find_blocks, python_index
 from app.gui.log_panel import LogView, WarningLamp
 from app.preview_widget import PreviewWidget
-from app.view_exporter import export_views
 from app.version import __version__
+
+# Do not import build123d (or modules that need it) here: it takes seconds to load.
+# CadLoader loads it in the background; the methods below import it when they run.
 
 
 class MainWindow(QMainWindow):
@@ -29,7 +31,21 @@ class MainWindow(QMainWindow):
         self.editor = QPlainTextEdit()
         self.editor.setPlaceholderText("Open or enter a JSON model")
         self.editor.textChanged.connect(self._mark_stale)
+        self.editor.cursorPositionChanged.connect(self._caret_moved)
+        self.editor.viewport().setMouseTracking(True)
+        self.editor.viewport().installEventFilter(self)
+        self.cad_ready = True
+        self.loader = None
+        self._hover = None  # mouse point in the editor; None means follow the caret
+        self._blocks = None  # blocks of the current text; None means not parsed yet
+        self._highlighted = None
+        self._highlight_timer = QTimer(self)
+        self._highlight_timer.setSingleShot(True)
+        self._highlight_timer.setInterval(40)
+        self._highlight_timer.timeout.connect(self.update_highlight)
         self.preview = PreviewWidget()
+        self.block_label = QLabel("")
+        self.block_label.setWordWrap(True)
         self.status = QLabel("Open a JSON file, then click Validate or Build")
         self.status.setWordWrap(True)
         left = QWidget()
@@ -39,6 +55,7 @@ class MainWindow(QMainWindow):
         right = QWidget()
         right_layout = QVBoxLayout(right)
         right_layout.addWidget(self.preview, 1)
+        right_layout.addWidget(self.block_label)
         right_layout.addWidget(self.status)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         splitter.addWidget(left)
@@ -65,6 +82,7 @@ class MainWindow(QMainWindow):
         self.addAction(redo_action)
         toolbar.addAction(undo_action)
         toolbar.addAction(redo_action)
+        self.cad_buttons = []
         for title, callback in (("Open", self.open_json), ("Save", self.save_json),
                                 ("Validate", self.validate), ("Build", self.build),
                                 ("Export STEP", self.export_step),
@@ -72,6 +90,14 @@ class MainWindow(QMainWindow):
             button = QPushButton(title)
             button.clicked.connect(callback)
             toolbar.addWidget(button)
+            if title not in ("Open", "Save"):
+                self.cad_buttons.append(button)
+        self.highlight_action = QAction("Highlight", self)
+        self.highlight_action.setCheckable(True)
+        self.highlight_action.setChecked(True)
+        self.highlight_action.setToolTip("Color the block under the mouse or text cursor")
+        self.highlight_action.toggled.connect(self.update_highlight)
+        toolbar.addAction(self.highlight_action)
         toolbar.addSeparator()
         toolbar.addWidget(self.lamp)
         if initial_file:
@@ -89,6 +115,81 @@ class MainWindow(QMainWindow):
         self.log_view.add("ERROR", message)
         if self.tabs.currentWidget() is not self.log_view:
             self.lamp.alarm()
+
+    def load_cad_library(self):
+        """Load build123d in the background; buttons that need it wait."""
+        self.cad_ready = False
+        for button in self.cad_buttons:
+            button.setEnabled(False)
+        self._info("Loading the CAD library... You can open and edit JSON now.")
+        self.loader = CadLoader(self)
+        self.loader.loaded.connect(self._cad_loaded)
+        self.loader.failed.connect(lambda message: self.report_error("CAD library failed to load", message))
+        self.loader.start()
+
+    def _cad_loaded(self):
+        self.cad_ready = True
+        for button in self.cad_buttons:
+            button.setEnabled(True)
+        self._info("CAD library ready. Click Validate or Build.")
+        self.update_highlight()
+
+    def eventFilter(self, watched, event):
+        if watched is self.editor.viewport():
+            if event.type() == QEvent.Type.MouseMove:
+                self._hover = event.position().toPoint()
+                self._highlight_timer.start()
+            elif event.type() == QEvent.Type.Leave:
+                self._hover = None
+                self._highlight_timer.start()
+        return super().eventFilter(watched, event)
+
+    def _caret_moved(self):
+        self._hover = None  # the last device used wins
+        self._highlight_timer.start()
+
+    def _pointed_block(self):
+        text = self.editor.toPlainText()
+        if self._blocks is None:
+            self._blocks = find_blocks(text)
+        cursor = self.editor.textCursor() if self._hover is None else self.editor.cursorForPosition(self._hover)
+        return block_at(self._blocks, python_index(text, cursor.position()))
+
+    def update_highlight(self, *_args):
+        """Color the block under the mouse or text cursor in the 3D view."""
+        if not self.cad_ready:
+            return
+        block = self._pointed_block() if self.highlight_action.isChecked() else None
+        key = None if block is None else (block.index, json.dumps(block.value, sort_keys=True))
+        if key == self._highlighted:
+            return
+        self._highlighted = key
+        solid = None
+        label = ""
+        if block is not None:
+            label = "Base" if block.is_base else "Operation {} ({})".format(block.index + 1, block.operation)
+            try:
+                from app.geometry_builder import shape_from_json
+                if not isinstance(block.shape, dict):
+                    raise ValueError("the shape is missing")
+                solid = shape_from_json(block.shape)
+                label += ": {}".format(block.shape["type"])
+            except Exception as exc:
+                # Usual while a block is being typed, so it does not start the lamp.
+                label += ": cannot be drawn - {}".format(exc)
+        self.block_label.setText(label)
+        try:
+            if solid is None:
+                self.preview.clear_highlight()
+            else:
+                self.preview.show_highlight(solid, block.operation == "subtract")
+        except Exception as exc:
+            self.report_error("Highlight failed", exc)
+
+    def _refresh_highlight(self):
+        """Draw the highlight again after the 3D view was cleared or replaced."""
+        self._highlighted = None
+        self._highlight_timer.start()
 
     def _tab_changed(self, _index):
         if self.tabs.currentWidget() is self.log_view:
@@ -110,6 +211,7 @@ class MainWindow(QMainWindow):
             self.preview.clear()
         except Exception as exc:
             self.report_error("Preview could not be cleared", exc)
+        self._refresh_highlight()
         self._info("Opened {}. Validate or build the model.".format(path.name))
         self._update_title()
 
@@ -140,12 +242,15 @@ class MainWindow(QMainWindow):
                 exc.lineno, exc.colno, exc.msg)) from exc
 
     def _mark_stale(self):
+        self._blocks = None
+        self._highlight_timer.start()
         self._update_title()
         if self.model is not None and self.editor.toPlainText() != self.built_text:
             self.status.setText("Model is out of date. Build again before exporting.")
 
     def validate(self):
         try:
+            from app.geometry_builder import validate_document
             validate_document(self._data())
         except Exception as exc:
             self.report_error("Validation failed", exc)
@@ -155,6 +260,7 @@ class MainWindow(QMainWindow):
 
     def build(self):
         try:
+            from app.geometry_builder import build_model
             model = build_model(self._data())
             bounds = model.bounding_box().size
             summary = "Built: {:.3f} × {:.3f} × {:.3f} mm; {} solid(s)".format(
@@ -174,6 +280,7 @@ class MainWindow(QMainWindow):
                 self.preview.clear()
             except Exception as clear_exc:
                 self.report_error("Preview could not be cleared", clear_exc)
+        self._refresh_highlight()
 
     def _current_model(self):
         if self.model is None or self.built_text != self.editor.toPlainText():
@@ -185,6 +292,7 @@ class MainWindow(QMainWindow):
             model = self._current_model()
             filename, _ = QFileDialog.getSaveFileName(self, "Export STEP", "model.step", "STEP (*.step *.stp)")
             if filename:
+                from build123d import export_step
                 if not export_step(model, filename):
                     raise RuntimeError("STEP writer reported a failure: {}".format(filename))
                 self._info("STEP exported: {}".format(filename))
@@ -196,6 +304,7 @@ class MainWindow(QMainWindow):
             model = self._current_model()
             folder = QFileDialog.getExistingDirectory(self, "Export view images")
             if folder:
+                from app.view_exporter import export_views
                 paths = export_views(model, folder)
                 self._info("Exported {} view images to {}".format(len(paths), folder))
         except Exception as exc:
@@ -224,6 +333,9 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         if self._confirm_discard():
+            if self.loader is not None:
+                self.hide()
+                self.loader.wait()  # a running QThread must not be destroyed
             event.accept()
         else:
             event.ignore()

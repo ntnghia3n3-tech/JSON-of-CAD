@@ -1,10 +1,14 @@
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
 from app.gui import main_window
@@ -15,6 +19,7 @@ EXAMPLE = (Path(__file__).resolve().parents[1] / "parameters" / "example.json").
 class FakePreview(QWidget):
     """Stands in for VTK, which needs a real display."""
     model = None
+    highlight = None
     fail = False
 
     def show_model(self, model):
@@ -24,6 +29,13 @@ class FakePreview(QWidget):
 
     def clear(self):
         self.model = None
+        self.highlight = None
+
+    def show_highlight(self, solid, subtract=False):
+        self.highlight = (solid, subtract)
+
+    def clear_highlight(self):
+        self.highlight = None
 
 
 @pytest.fixture
@@ -75,3 +87,84 @@ def test_preview_failure_is_logged_and_model_kept(window):
     w.build()
     assert w.model is not None
     assert "3D preview failed" in w.log_view.toPlainText()
+
+
+def put_caret(w, text):
+    cursor = w.editor.textCursor()
+    cursor.setPosition(w.editor.toPlainText().index(text))
+    w.editor.setTextCursor(cursor)
+    w.update_highlight()
+
+
+def test_caret_highlights_the_block(window):
+    w = window()
+    w.editor.setPlainText(EXAMPLE)
+    put_caret(w, '"base"')
+    solid, subtract = w.preview.highlight
+    assert solid.volume == pytest.approx(60000) and not subtract
+    put_caret(w, "[35, 15, 0]")
+    solid, subtract = w.preview.highlight
+    assert (solid.center().X, solid.center().Y) == pytest.approx((35, 15)) and subtract
+    assert "Operation 4 (subtract)" in w.block_label.text()
+    put_caret(w, '"units"')
+    assert w.preview.highlight is None
+
+
+def test_mouse_wins_until_it_leaves(window):
+    w = window()
+    w.show()
+    w.editor.setLineWrapMode(w.editor.LineWrapMode.NoWrap)
+    w.editor.setPlainText(EXAMPLE)
+    put_caret(w, '"base"')
+    cursor = w.editor.textCursor()
+    cursor.setPosition(EXAMPLE.index('{"operation"') + 3)
+    point = QPointF(w.editor.cursorRect(cursor).center())
+    viewport = w.editor.viewport()
+    QApplication.sendEvent(viewport, QMouseEvent(
+        QEvent.Type.MouseMove, point, viewport.mapToGlobal(point), Qt.MouseButton.NoButton,
+        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
+    w.update_highlight()
+    assert "Operation 1" in w.block_label.text()
+    QApplication.sendEvent(viewport, QEvent(QEvent.Type.Leave))
+    w.update_highlight()
+    assert w.block_label.text().startswith("Base")
+    w.saved_text = w.editor.toPlainText()
+    w.close()
+
+
+def test_unfinished_block_is_not_an_alarm(window):
+    w = window()
+    w.editor.setPlainText(EXAMPLE.replace('"length": 100', '"length": 0'))
+    put_caret(w, '"base"')
+    assert "cannot be drawn" in w.block_label.text()
+    assert w.preview.highlight is None and not w.lamp.is_blinking()
+
+
+def test_highlight_can_be_turned_off(window):
+    w = window()
+    w.editor.setPlainText(EXAMPLE)
+    put_caret(w, '"base"')
+    w.highlight_action.setChecked(False)
+    assert w.preview.highlight is None
+
+
+def test_background_loading(window):
+    w = window()
+    w.load_cad_library()
+    assert not any(b.isEnabled() for b in w.cad_buttons)
+    assert w.loader.wait(60000)
+    QApplication.processEvents()
+    assert all(b.isEnabled() for b in w.cad_buttons)
+
+
+def test_gui_import_does_not_load_the_cad_library():
+    code = "import sys, app.gui_app; sys.exit('build123d' in sys.modules)"
+    root = Path(__file__).resolve().parents[1]
+    assert subprocess.run([sys.executable, "-c", code], cwd=root).returncode == 0
+
+
+def test_opengl_is_registered_before_the_cad_library():
+    code = ("import app.gui_app; from vtkmodules.vtkRenderingCore import vtkRenderWindow; "
+            "assert 'OpenGL' in vtkRenderWindow().GetClassName()")
+    root = Path(__file__).resolve().parents[1]
+    assert subprocess.run([sys.executable, "-c", code], cwd=root).returncode == 0

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 - 2026-12-28
+
+### Added
+- The block under the mouse or text cursor in the JSON editor is highlighted in the 3D view (`app/gui/json_blocks.py`). Button **Highlight** turns it off.
+
+### Changed
+- Faster start: the window opens first and build123d loads in a background thread (`app/gui/cad_loader.py`).
+
+### Documentation
+- The random abort during image export on Linux was caused by the test display, not by this program: Xvfb resets when its last client disconnects. Run it with `-noreset`.
+
 ## 0.3.3 - 2026-12-28
 
 ### Changed

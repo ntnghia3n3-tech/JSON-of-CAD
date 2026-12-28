@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-28, version 0.3.3.
+Read this before changing the code. Last update: 2026-12-28, version 0.4.0.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -12,6 +12,8 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 | `schemas/model.schema.json` | JSON contract (schema_version 1.0) |
 | `app/main.py` | Command line: JSON -> STEP |
 | `app/gui_app.py`, `app/gui/main_window.py` | Desktop GUI |
+| `app/gui/json_blocks.py` | Finds the JSON block at a text position (pure Python) |
+| `app/gui/cad_loader.py` | Imports build123d in a background thread |
 | `app/gui/log_panel.py` | Log view and blinking warning lamp |
 | `run_gui.bat` | Windows launcher: runs the installed `python`, installs nothing (owner's choice) |
 | `app/preview_widget.py` | VTK preview widget |
@@ -31,6 +33,11 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 
 ## GUI rules (owner requirement)
 - Never swallow an error. Send it to `MainWindow.report_error` (Log tab + blinking lamp), no error popups.
+- Never import `build123d`, `app.geometry_builder` or `app.view_exporter` at the top of a GUI module: it delays the window by seconds. A test checks this.
+- Keep `import vtkmodules.vtkRenderingOpenGL2` in `app/preview_widget.py`. Before, build123d loaded it by accident;
+  without it the 3D view is black and no error is raised.
+- Highlight: `MainWindow.update_highlight` -> `PreviewWidget.show_highlight`. The last device used (mouse or caret) wins.
+  An unfinished block is normal while typing, so it only changes `block_label`, not the lamp.
 
 ## Commands
 - `pip install -r requirements.txt`
@@ -52,6 +59,6 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 Update `CHANGELOG.md`, this file, `README.md` and `app/version.py`.
 
 ## Test status (2026-12-28, Linux with virtual display, build123d 0.10.0)
-- Tests pass with `python -m pytest`, but the run sometimes aborts (3 of 15 runs) in `window.Render()`
-  during image export under a virtual display. Cause unknown; not checked on Windows.
+- All tests pass. Use `xvfb-run -a -s "-noreset" python -m pytest`. Without `-noreset`, Xvfb resets between
+  windows and VTK aborts at random ("bad X server connection"). This is not a bug of this program.
 - Never add `vtk` to `requirements.txt`: it conflicts with `cadquery_vtk` and causes segmentation faults.

@@ -4,6 +4,8 @@ import tempfile
 from pathlib import Path
 
 from build123d import export_stl
+# Needed: registers the OpenGL classes. Without it VTK makes a window that draws nothing.
+import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 from vtkmodules.vtkIOGeometry import vtkSTLReader
 from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper, vtkRenderer, vtkRenderWindow
 from vtkmodules.vtkRenderingCore import vtkWindowToImageFilter

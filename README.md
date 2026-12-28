@@ -20,7 +20,7 @@ The command line MVP builds and validates geometry and exports STEP. To use the 
 
 ## Tests
 
-Run `python -m pytest`. The image export tests need a display (on a headless Linux machine use `xvfb-run -a python -m pytest`).
+Run `python -m pytest`. The image export tests need a display (on a headless Linux machine use `xvfb-run -a -s "-noreset" python -m pytest`).
 
 ## Windows quick start
 
@@ -32,4 +32,8 @@ Install the packages once with `python -m pip install -r requirements.txt` (Pyth
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.3.3` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.4.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+
+The window opens first and the CAD library loads in the background; Validate, Build and Export are disabled until it is ready.
+
+**Highlight:** move the mouse or the text cursor into a block of the JSON (`base` or one item of `operations`) and that block is drawn in another color in the 3D view: orange for the base and added blocks, red for removed blocks. The model turns translucent so that hidden blocks can be seen. The highlight follows the current text, even before Build. Use the **Highlight** button to turn it off.
