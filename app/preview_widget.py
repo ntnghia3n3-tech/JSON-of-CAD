@@ -23,18 +23,27 @@ class PreviewWidget(QWidget):
         self.view.GetRenderWindow().AddRenderer(self.renderer)
         self.view.SetInteractorStyle(vtkInteractorStyleTrackballCamera())
         self.view.Initialize()
-        self._mesh_file = None
+
+    def clear(self):
+        """Remove the current model from the view."""
+        self.renderer.RemoveAllViewProps()
+        self.view.GetRenderWindow().Render()
 
     def show_model(self, model):
         """Replace current preview mesh from a build123d model."""
-        with tempfile.NamedTemporaryFile(suffix=".stl", delete=False) as temp:
-            self._mesh_file = Path(temp.name)
-        export_stl(model, str(self._mesh_file))
-        reader = vtkSTLReader()
-        reader.SetFileName(str(self._mesh_file))
-        reader.Update()
+        # The mesh is read fully into memory, so the temporary file is removed at once.
+        with tempfile.TemporaryDirectory(suffix="-json-of-cad") as temporary:
+            mesh_path = Path(temporary) / "model.stl"
+            if not export_stl(model, str(mesh_path)):
+                raise RuntimeError("Could not write the preview mesh")
+            reader = vtkSTLReader()
+            reader.SetFileName(str(mesh_path))
+            reader.Update()
+            mesh = reader.GetOutput()
+        if mesh.GetNumberOfCells() == 0:
+            raise RuntimeError("The preview mesh is empty")
         mapper = vtkPolyDataMapper()
-        mapper.SetInputConnection(reader.GetOutputPort())
+        mapper.SetInputData(mesh)
         actor = vtkActor()
         actor.SetMapper(mapper)
         actor.GetProperty().SetColor(0.72, 0.79, 0.87)
@@ -42,8 +51,3 @@ class PreviewWidget(QWidget):
         self.renderer.AddActor(actor)
         self.renderer.ResetCamera()
         self.view.GetRenderWindow().Render()
-
-    def closeEvent(self, event):
-        if self._mesh_file:
-            self._mesh_file.unlink(missing_ok=True)
-        super().closeEvent(event)

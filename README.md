@@ -14,9 +14,13 @@ For the change history, see `CHANGELOG.md`. AI assistants should read `docs/AI_M
 
 ## Setup
 
-Use Python 3.10 or newer, install `requirements.txt`, then run `python -m app.main parameters/example.json --step output/example.step`.
+Use Python 3.10 to 3.13, install `requirements.txt`, then run `python -m app.main parameters/example.json --step output/example.step`.
 
 The command line MVP builds and validates geometry and exports STEP. To use the geometry core directly, import `build_model` from `app.geometry_builder` and pass it a parsed model document.
+
+## Windows quick start
+
+Double-click `run_gui.bat`. The first run creates `.venv` and installs `requirements.txt` (internet needed). You can also drag a JSON file onto `run_gui.bat`.
 
 ## Preview and view images
 
@@ -24,4 +28,4 @@ The command line MVP builds and validates geometry and exports STEP. To use the 
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.2.1` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Validation/build errors are shown in a dialog and status area. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.3.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.

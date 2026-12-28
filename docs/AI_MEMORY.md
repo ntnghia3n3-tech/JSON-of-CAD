@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-27, version 0.2.1.
+Read this before changing the code. Last update: 2026-12-28, version 0.3.0.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -12,6 +12,8 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 | `schemas/model.schema.json` | JSON contract (schema_version 1.0) |
 | `app/main.py` | Command line: JSON -> STEP |
 | `app/gui_app.py`, `app/gui/main_window.py` | Desktop GUI |
+| `app/gui/log_panel.py` | Log view and blinking warning lamp |
+| `run_gui.bat` | Windows launcher (creates `.venv`) |
 | `app/preview_widget.py` | VTK preview widget |
 | `app/view_exporter.py` | Export view images |
 | `app/version.py` | Application version |
@@ -25,6 +27,9 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
   any vertex order, extruded from -height/2 to +height/2.
 - With build123d, always keep `align=None` on `Polygon` and `dir=(0,0,1)` on `extrude`.
 
+## GUI rules (owner requirement)
+- Never swallow an error. Send it to `MainWindow.report_error` (Log tab + blinking lamp), no error popups.
+
 ## Commands
 - `pip install -r requirements.txt`
 - `python -m pytest`
@@ -32,10 +37,12 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 - `python -m app.gui_app [model.json]`
 
 ## Review status
-- Reviewed: geometry core and schema.
-- Not reviewed yet: GUI, preview widget, view exporter, CLI, all documentation.
+- Reviewed: geometry core, schema, GUI, preview widget.
+- Not reviewed yet: view exporter, CLI, all documentation.
+- 3D preview renders on Linux with a virtual display. Never tested: mouse rotate/zoom, `run_gui.bat` on Windows.
 
 ## Known minor issues (not fixed)
+- Build runs in the GUI thread, so a large model freezes the window.
 - A disjoint `add`, a `subtract` that misses, or a cut that splits the body gives no warning.
 - A tiny triangle (edge 1e-5 mm) passes the check.
 - A huge integer coordinate raises `OverflowError` instead of a clear message.
@@ -43,7 +50,6 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 ## When you change the code
 Update `CHANGELOG.md`, this file, `README.md` and `app/version.py`.
 
-## Test status (2026-12-27, Linux without a real display, build123d 0.10.0)
-- 9 tests pass with `python -m pytest -k "not view_export"`.
-- `test_view_export_writes_all_pngs` ends with a segmentation fault here, also under `xvfb-run`.
-  Cause not checked yet: it may be the environment or `app/view_exporter.py`. Test it on a desktop PC.
+## Test status (2026-12-28, Linux with virtual display, build123d 0.10.0)
+- All 16 tests pass with `python -m pytest` in a fresh environment.
+- Never add `vtk` to `requirements.txt`: it conflicts with `cadquery_vtk` and causes segmentation faults.

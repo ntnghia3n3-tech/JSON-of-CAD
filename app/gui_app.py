@@ -12,6 +12,11 @@ def main():
     app.setApplicationName("JSON of CAD")
     app.setApplicationVersion(__version__)
     window = MainWindow(sys.argv[1] if len(sys.argv) > 1 else None)
+    def log_unexpected(kind, value, trace):
+        sys.__excepthook__(kind, value, trace)
+        window.report_error("Unexpected error", "{}: {}".format(kind.__name__, value))
+
+    sys.excepthook = log_unexpected
     window.show()
     return app.exec()
 

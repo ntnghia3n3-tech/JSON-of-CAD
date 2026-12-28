@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 - 2026-12-28
+
+### Fixed (GUI)
+- Opening or starting with a non UTF-8 file raised an unhandled error.
+- After Open, the 3D view still showed the previous model.
+- A missing file given at startup was accepted silently.
+- A new empty window was marked as modified and asked to save on close.
+- Every Build left a temporary STL file on disk.
+
+- `requirements.txt` installed a second VTK (`vtk`) over `cadquery_vtk`, which crashed image export with a segmentation fault (seen on Linux). The `vtk` line is removed. In an old environment run `pip uninstall -y vtk cadquery_vtk`, then `pip install -r requirements.txt`.
+
+### Changed
+- Error popups are replaced by a **Log** tab and a blinking **Errors** lamp. Unexpected errors are logged too.
+- Preview and STEP export failures are now detected.
+
+### Added
+- `app/gui/log_panel.py`, `run_gui.bat`, `tests/test_gui.py`.
+
 ## 0.2.1 - 2026-12-27
 
 ### Fixed (`app/geometry_builder.py`, `shape_from_json`, `triangular_prism`)
