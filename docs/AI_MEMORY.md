@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-28, version 0.3.2.
+Read this before changing the code. Last update: 2026-12-28, version 0.3.3.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -13,7 +13,7 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 | `app/main.py` | Command line: JSON -> STEP |
 | `app/gui_app.py`, `app/gui/main_window.py` | Desktop GUI |
 | `app/gui/log_panel.py` | Log view and blinking warning lamp |
-| `run_gui.bat` | Windows launcher (creates `.venv`) |
+| `run_gui.bat` | Windows launcher: runs the installed `python`, installs nothing (owner's choice) |
 | `app/preview_widget.py` | VTK preview widget |
 | `app/view_exporter.py` | Export view images |
 | `app/version.py` | Application version |

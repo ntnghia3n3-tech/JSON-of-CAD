@@ -24,7 +24,7 @@ Run `python -m pytest`. The image export tests need a display (on a headless Lin
 
 ## Windows quick start
 
-Double-click `run_gui.bat`. The first run creates `.venv` and installs `requirements.txt` (internet needed). You can also drag a JSON file onto `run_gui.bat`.
+Install the packages once with `python -m pip install -r requirements.txt` (Python 3.10 to 3.13). Then double-click `run_gui.bat`, or drag a JSON file onto it. The launcher runs `python -m app.gui_app` and does not install anything.
 
 ## Preview and view images
 
@@ -32,4 +32,4 @@ Double-click `run_gui.bat`. The first run creates `.venv` and installs `requirem
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.3.2` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.3.3` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.

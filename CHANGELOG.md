@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 - 2026-12-28
+
+### Changed
+- `run_gui.bat` only starts the program with the installed `python`. It no longer creates `.venv` or installs packages.
+
 ## 0.3.2 - 2026-12-28
 
 ### Fixed
