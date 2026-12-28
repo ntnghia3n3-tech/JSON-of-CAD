@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import (QFileDialog, QLabel, QMainWindow, QMessageBox,
+from PySide6.QtWidgets import (QApplication, QFileDialog, QLabel, QMainWindow, QMessageBox,
                                QPushButton, QPlainTextEdit, QSplitter, QTabWidget,
                                QToolBar, QVBoxLayout, QWidget)
 
@@ -86,7 +86,8 @@ class MainWindow(QMainWindow):
         for title, callback in (("Open", self.open_json), ("Save", self.save_json),
                                 ("Validate", self.validate), ("Build", self.build),
                                 ("Export STEP", self.export_step),
-                                ("Export Views", self.export_views)):
+                                ("Export Views", self.export_views),
+                                ("Export Drawing", self.export_drawing)):
             button = QPushButton(title)
             button.clicked.connect(callback)
             toolbar.addWidget(button)
@@ -337,6 +338,47 @@ class MainWindow(QMainWindow):
                 self._info("Exported {} view images to {}".format(len(paths), folder))
         except Exception as exc:
             self.report_error("Export failed", exc)
+
+    def export_drawing(self):
+        """Write a technical drawing (PDF and DXF) with Vietnamese text."""
+        try:
+            model = self._current_model()
+            from app.gui.drawing_dialog import DrawingDialog
+            dialog = DrawingDialog(self._data()["name"], self)
+            if dialog.exec() != DrawingDialog.DialogCode.Accepted:
+                return
+            stem = dialog.info()["number"] or "ban_ve"
+            stem = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in stem)
+            filename, _ = QFileDialog.getSaveFileName(self, "Export drawing (PDF + DXF)", stem + ".pdf", "PDF (*.pdf)")
+            if not filename:
+                return
+            pdf = Path(filename)
+            if pdf.suffix.lower() != ".pdf":
+                pdf = pdf.with_name(pdf.name + ".pdf")
+            dxf = pdf.with_suffix(".dxf")
+            if dxf.exists() and QMessageBox.question(
+                    self, "Replace file", "{} already exists. Replace it?".format(dxf.name)) \
+                    != QMessageBox.StandardButton.Yes:
+                return
+            self._write_drawing(model, dialog, pdf, dxf)
+        except Exception as exc:
+            self.report_error("Drawing failed", exc)
+
+    def _write_drawing(self, model, dialog, pdf, dxf):
+        from app.drawing.sheet import Drawing
+        from app.drawing.writers import font_problem, measure, write_dxf, write_pdf
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            drawing = Drawing(model, dialog.info(), measure, dialog.sheet_size(), dialog.notes(), dialog.view_names())
+            write_pdf(drawing.pages, str(pdf), dialog.info()["title"])
+            write_dxf(drawing.pages, str(dxf))
+        finally:
+            QApplication.restoreOverrideCursor()
+        for warning in drawing.warnings + [text for text in (font_problem(),) if text]:
+            self.log_view.add("WARNING", warning)
+        self._info("Drawing exported: {} and {} ({}, scale {}:{}, {} sheet(s){})".format(
+            pdf, dxf.name, drawing.size, *drawing.ratio, len(drawing.pages),
+            "; see warnings in the Log tab" if drawing.warnings else ""))
 
     def open_json(self):
         if not self._confirm_discard():

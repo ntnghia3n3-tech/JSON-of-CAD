@@ -22,6 +22,21 @@ The command line MVP builds and validates geometry and exports STEP. To use the 
 
 Run `python -m pytest`. The image export tests need a display (on a headless Linux machine use `xvfb-run -a -s "-noreset" python -m pytest`).
 
+## Technical drawing (PDF + DXF, Vietnamese)
+
+Build the model, click **Export Drawing** and fill in the title block. One PDF and one DXF with the same name are written. The entries are remembered for the next drawing.
+
+Rules used: sheet and frame TCVN 7285 (ISO 5457), scales TCVN 7286 (ISO 5455), lines TCVN 8-24 (ISO 128-24) line group 0.5, views TCVN 8-30 (ISO 128-30) with first-angle projection, dimensions TCVN 7583-1 (ISO 129-1), title block fields TCVN 3821 (ISO 7200).
+
+- Views: front, top (below), left (on the right), and an isometric view if there is space.
+- All positions are measured from the lower left corner and from the bottom face. Equal holes share one text such as `4×Ø5 xuyên suốt` or `2×Ø6 sâu 4`.
+- With more than 12 positions along X or Y, points are numbered and a coordinate table is put on extra sheets.
+- **Khổ giấy: Tự động** uses A4 if the part fits at 1:1 or larger, otherwise A3. The largest standard scale that fits is chosen.
+
+Letters follow ISO 3098 (TCVN 7284) with the included font osifont. No font has to be installed: the PDF contains the font, and in the DXF letters are filled outlines, so they look the same in every CAD program but cannot be edited as text.
+
+Check every drawing before use. Write tolerances, surface roughness and threads in **Yêu cầu kỹ thuật**. There are no sections. If the part changes, export the drawing again: DXF dimensions are plain lines and text.
+
 ## Windows quick start
 
 Install the packages once with `python -m pip install -r requirements.txt` (Python 3.10 to 3.13). Then double-click `run_gui.bat`, or drag a JSON file onto it. The launcher runs `python -m app.gui_app` and does not install anything.
@@ -32,7 +47,7 @@ Install the packages once with `python -m pip install -r requirements.txt` (Pyth
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.5.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.6.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
 
 The window opens first and the CAD library loads in the background; Validate, Build and Export are disabled until it is ready.
 

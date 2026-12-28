@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-12-28
+
+### Added
+- **Export Drawing** button: technical drawing with Vietnamese text following TCVN / ISO, as PDF and DXF (`app/drawing/`, `app/gui/drawing_dialog.py`).
+- Technical font osifont (ISO 3098, LGPL 3 with font exception) in `app/drawing/fonts/`.
+- `ezdxf` is now listed in `requirements.txt` (build123d already installs it).
+
 ## 0.5.0 - 2026-12-28
 
 ### Added

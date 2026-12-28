@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-28, version 0.5.0.
+Read this before changing the code. Last update: 2026-12-28, version 0.6.0.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -16,12 +16,16 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 | `app/gui/cad_loader.py` | Imports build123d in a background thread |
 | `app/gui/snap.py` | Snapping math on exact CAD edges (numpy only) |
 | `app/gui/measure_tool.py` | Measure mode: mouse events, marks and labels (VTK overlay layer) |
+| `app/drawing/geometry.py` | Views (hidden-line removal), holes and coordinates for drawings |
+| `app/drawing/sheet.py` | Drawing layout: scale, dimensions, title block, table. Output: simple shapes in mm |
+| `app/drawing/writers.py` | PDF (Qt) and DXF (ezdxf) writers |
+| `app/gui/drawing_dialog.py` | Title block form (Vietnamese) |
 | `app/gui/log_panel.py` | Log view and blinking warning lamp |
 | `run_gui.bat` | Windows launcher: runs the installed `python`, installs nothing (owner's choice) |
 | `app/preview_widget.py` | VTK preview widget |
 | `app/view_exporter.py` | Export view images |
 | `app/version.py` | Application version |
-| `tests/test_model.py`, `test_gui.py`, `test_json_blocks.py`, `test_snap.py`, `test_export_cli.py` | pytest tests |
+| `tests/test_model.py`, `test_gui.py`, `test_json_blocks.py`, `test_snap.py`, `test_drawing.py`, `test_export_cli.py` | pytest tests |
 | `CHANGELOG.md` | Change history |
 | `docs/AI_GUIDE.md`, `docs/JSON_SCHEMA.md` | How to write model JSON |
 
@@ -38,6 +42,11 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 - Never import `build123d`, `app.geometry_builder` or `app.view_exporter` at the top of a GUI module: it delays the window by seconds. A test checks this.
 - Keep `import vtkmodules.vtkRenderingOpenGL2` in `app/preview_widget.py`. Before, build123d loaded it by accident;
   without it the 3D view is black and no error is raised.
+- Drawing: text on the sheet is Vietnamese, numbers use a decimal comma. Do not write a size twice (e.g. blind hole depth).
+  All shapes have a vertical axis, so X and Y are dimensioned in the top view and Z in the front view.
+  A new shape type needs new rules in `Part`.
+  Owner's decision: no sections; tolerances, roughness and threads are free text; no associative DXF dimensions.
+  DXF text is outlines (HATCH) and line types are named HIDDEN2 / CENTER2, because LibreCAD lost Vietnamese letters and dashes.
 - Measure: distances must use CAD edge data (`curves_from_model`), never mesh points. Cylinder seam edges are skipped.
   Labels need `import vtkmodules.vtkRenderingFreeType`.
 - Highlight: `MainWindow.update_highlight` -> `PreviewWidget.show_highlight`. The last device used (mouse or caret) wins.
