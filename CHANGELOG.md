@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 - 2026-12-28
+
+### Fixed
+- Some valid models did not build: `'ShapeList' object has no attribute 'is_valid'`.
+  It happened for example after adding a block on top of the base and then a separate block.
+  build123d returned a list of bodies; it is now combined into a `Compound` after each operation.
+
+### Added
+- Regression test `test_operations_continue_after_separate_bodies`.
+
 ## 0.3.1 - 2026-12-28
 
 ### Fixed

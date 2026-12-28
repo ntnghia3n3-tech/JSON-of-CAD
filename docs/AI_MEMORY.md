@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-28, version 0.3.1.
+Read this before changing the code. Last update: 2026-12-28, version 0.3.2.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -27,6 +27,7 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 - Triangular prism: vertices are coordinates relative to `position` (NOT re-centered),
   any vertex order, extruded from -height/2 to +height/2.
 - With build123d, always keep `align=None` on `Polygon` and `dir=(0,0,1)` on `extrude`.
+- A Boolean result can be a `ShapeList` (a Python list). Always turn it into a `Compound` before the next operation.
 
 ## GUI rules (owner requirement)
 - Never swallow an error. Send it to `MainWindow.report_error` (Log tab + blinking lamp), no error popups.
@@ -51,5 +52,6 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 Update `CHANGELOG.md`, this file, `README.md` and `app/version.py`.
 
 ## Test status (2026-12-28, Linux with virtual display, build123d 0.10.0)
-- All tests pass with `python -m pytest` in a fresh environment.
+- Tests pass with `python -m pytest`, but the run sometimes aborts (3 of 15 runs) in `window.Render()`
+  during image export under a virtual display. Cause unknown; not checked on Windows.
 - Never add `vtk` to `requirements.txt`: it conflicts with `cadquery_vtk` and causes segmentation faults.

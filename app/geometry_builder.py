@@ -3,7 +3,7 @@ import json
 import math
 from pathlib import Path
 
-from build123d import Box, Cylinder, Pos
+from build123d import Box, Compound, Cylinder, Pos
 
 
 def validate_document(data, schema_path=None):
@@ -86,6 +86,10 @@ def build_model(data, schema_path=None):
                 result = result - tool
         except Exception as exc:
             raise ValueError("Boolean operation {} failed: {}".format(index, exc)) from exc
+        if isinstance(result, list):
+            # build123d can return a ShapeList for separate bodies. It has no is_valid, and
+            # + / - on a list do not do Boolean operations, so turn it back into one shape.
+            result = Compound(list(result))
         if result is None or len(result.solids()) == 0 or not result.is_valid:
             raise ValueError("Boolean operation {} produced empty or invalid geometry".format(index))
     if not result.is_valid:

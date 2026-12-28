@@ -94,3 +94,19 @@ def test_triangular_prism_keeps_vertex_coordinates(vertices):
     assert (bounds.min.X, bounds.min.Y, bounds.min.Z) == pytest.approx((11, 12, 1))
     assert (bounds.max.X, bounds.max.Y, bounds.max.Z) == pytest.approx((31, 32, 5))
     assert solid.volume == pytest.approx(800)
+
+
+def test_operations_continue_after_separate_bodies():
+    def box(operation, size, position):
+        return {"operation": operation, "shape": {"type": "box", "length": size, "width": size,
+                                                  "height": size, "position": position}}
+
+    model = build_model({"schema_version": "1.0", "name": "separate", "units": "mm",
+                         "base": {"type": "box", "length": 40, "width": 30, "height": 10},
+                         "operations": [box("add", 4, [0, 0, 7]),      # on top of the base
+                                        box("add", 4, [40, 0, 0]),     # separate body
+                                        box("add", 4, [-40, 0, 0]),    # another one
+                                        box("subtract", 2, [40, 0, 0])]})
+    assert model.is_valid
+    assert len(model.solids()) == 3
+    assert sum(s.volume for s in model.solids()) == pytest.approx(12000 + 64 + 64 + 64 - 8)
