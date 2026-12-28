@@ -98,6 +98,14 @@ class MainWindow(QMainWindow):
         self.highlight_action.setToolTip("Color the block under the mouse or text cursor")
         self.highlight_action.toggled.connect(self.update_highlight)
         toolbar.addAction(self.highlight_action)
+        self.measure_action = QAction("Measure", self)
+        self.measure_action.setCheckable(True)
+        self.measure_action.setToolTip("Click two points in the 3D view. Drag to rotate. Esc: cancel or clear")
+        self.measure_action.toggled.connect(self._measure_toggled)
+        toolbar.addAction(self.measure_action)
+        self.preview.measure.hovered.connect(self.block_label.setText)
+        self.preview.measure.measured.connect(self._measured)
+        self.preview.measure.failed.connect(self._measure_failed)
         toolbar.addSeparator()
         toolbar.addWidget(self.lamp)
         if initial_file:
@@ -159,7 +167,8 @@ class MainWindow(QMainWindow):
         """Color the block under the mouse or text cursor in the 3D view."""
         if not self.cad_ready:
             return
-        block = self._pointed_block() if self.highlight_action.isChecked() else None
+        wanted = self.highlight_action.isChecked() and not self.measure_action.isChecked()
+        block = self._pointed_block() if wanted else None
         key = None if block is None else (block.index, json.dumps(block.value, sort_keys=True))
         if key == self._highlighted:
             return
@@ -185,6 +194,25 @@ class MainWindow(QMainWindow):
                 self.preview.show_highlight(solid, block.operation == "subtract")
         except Exception as exc:
             self.report_error("Highlight failed", exc)
+
+    def _measure_toggled(self, active):
+        self.update_highlight()  # no highlight while measuring: the model must be opaque
+        self.block_label.setText("Measure: click the first point" if active else "")
+        try:
+            self.preview.set_measuring(active)
+        except Exception as exc:
+            self.report_error("Measuring failed", exc)
+        if not active:
+            self._refresh_highlight()
+
+    def _measured(self, message):
+        if self.editor.toPlainText() != self.built_text:
+            message += " [JSON has changed: this is the last built model]"
+        self._info(message)
+
+    def _measure_failed(self, message):
+        self.measure_action.setChecked(False)
+        self.report_error("Measuring failed", message)
 
     def _refresh_highlight(self):
         """Draw the highlight again after the 3D view was cleared or replaced."""

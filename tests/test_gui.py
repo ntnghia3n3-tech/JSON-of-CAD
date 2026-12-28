@@ -7,7 +7,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt, Signal
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -16,11 +16,25 @@ from app.gui import main_window
 EXAMPLE = (Path(__file__).resolve().parents[1] / "parameters" / "example.json").read_text(encoding="utf-8")
 
 
+class FakeMeasure(QObject):
+    hovered = Signal(str)
+    measured = Signal(str)
+    failed = Signal(str)
+
+
 class FakePreview(QWidget):
     """Stands in for VTK, which needs a real display."""
     model = None
     highlight = None
     fail = False
+    measuring = False
+
+    def __init__(self):
+        super().__init__()
+        self.measure = FakeMeasure()
+
+    def set_measuring(self, active):
+        self.measuring = active
 
     def show_model(self, model):
         if self.fail:
@@ -168,3 +182,16 @@ def test_opengl_is_registered_before_the_cad_library():
             "assert 'OpenGL' in vtkRenderWindow().GetClassName()")
     root = Path(__file__).resolve().parents[1]
     assert subprocess.run([sys.executable, "-c", code], cwd=root).returncode == 0
+
+
+def test_measure_mode(window):
+    w = window()
+    w.editor.setPlainText(EXAMPLE)
+    put_caret(w, '"base"')
+    w.measure_action.setChecked(True)
+    assert w.preview.measuring and w.preview.highlight is None
+    w.preview.measure.measured.emit("Distance 70.000 mm")
+    assert "Distance 70.000 mm [JSON has changed" in w.log_view.toPlainText()
+    w.preview.measure.failed.emit("boom")
+    assert not w.preview.measuring and w.lamp.is_blinking()
+    assert "Measuring failed: boom" in w.log_view.toPlainText()

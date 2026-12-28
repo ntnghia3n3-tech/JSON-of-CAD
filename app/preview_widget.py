@@ -10,6 +10,8 @@ from vtkmodules.vtkIOGeometry import vtkSTLReader
 from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper, vtkRenderer
 from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
 
+from app.gui.measure_tool import MeasureTool
+
 
 MODEL_COLOR = (0.72, 0.79, 0.87)
 ADD_COLOR = (1.0, 0.55, 0.0)  # orange: base and added blocks
@@ -59,6 +61,7 @@ class PreviewWidget(QWidget):
         self.view.Initialize()
         self.model_actor = None
         self.highlight_actor = None
+        self.measure = MeasureTool(self.view, self.renderer)
 
     def _render(self):
         self.view.GetRenderWindow().Render()
@@ -68,15 +71,18 @@ class PreviewWidget(QWidget):
         self.renderer.RemoveAllViewProps()
         self.model_actor = None
         self.highlight_actor = None
+        self.measure.set_model(None, None)
         self._render()
 
     def show_model(self, model):
         """Replace current preview mesh from a build123d model. Also removes the highlight."""
-        actor = make_actor(mesh_from_solid(model), MODEL_COLOR)
+        mesh = mesh_from_solid(model)
+        actor = make_actor(mesh, MODEL_COLOR)
         self.renderer.RemoveAllViewProps()
         self.highlight_actor = None
         self.model_actor = actor
         self.renderer.AddActor(actor)
+        self.measure.set_model(model, mesh)
         self.renderer.ResetCamera()
         self._render()
 
@@ -94,6 +100,11 @@ class PreviewWidget(QWidget):
         else:
             self.model_actor.GetProperty().SetOpacity(0.35)
             self.renderer.ResetCameraClippingRange()
+        self._render()
+
+    def set_measuring(self, active):
+        """Turn distance measuring with the mouse on or off."""
+        self.measure.set_active(active)
         self._render()
 
     def clear_highlight(self):

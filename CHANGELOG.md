@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 - 2026-12-28
+
+### Added
+- **Measure** button: distance between two points clicked in the 3D view, with snapping to corners, midpoints, circle centers, perpendicular feet and edges (`app/gui/snap.py`, `app/gui/measure_tool.py`).
+
 ## 0.4.0 - 2026-12-28
 
 ### Added

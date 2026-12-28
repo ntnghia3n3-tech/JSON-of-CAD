@@ -32,8 +32,16 @@ Install the packages once with `python -m pip install -r requirements.txt` (Pyth
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.4.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.5.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
 
 The window opens first and the CAD library loads in the background; Validate, Build and Export are disabled until it is ready.
 
 **Highlight:** move the mouse or the text cursor into a block of the JSON (`base` or one item of `operations`) and that block is drawn in another color in the 3D view: orange for the base and added blocks, red for removed blocks. The model turns translucent so that hidden blocks can be seen. The highlight follows the current text, even before Build. Use the **Highlight** button to turn it off.
+
+**Measure:** build the model, click **Measure**, then click two points in the 3D view. The distance and its X, Y, Z parts are shown and written to the Log tab.
+
+- The mouse snaps to, in this order: corners, edge midpoints and circle centers; the foot of the perpendicular from the first point; any point on an edge. Snapped points come from the exact CAD geometry, not from the display mesh.
+- To get the distance between two parallel edges, click any point on the first edge, then move along the second edge until the text says `perpendicular`.
+- Point at a circle to read its diameter. Away from edges a plain surface point is used; it is approximate.
+- Hidden points are not snapped. Drag to rotate and use the wheel to zoom as usual.
+- Esc cancels the first point; press it again to remove all measurements. Highlight is paused while measuring.
