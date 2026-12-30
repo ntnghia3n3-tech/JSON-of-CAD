@@ -1,6 +1,6 @@
 # AI memory: JSON of CAD
 
-Read this before changing the code. Last update: 2026-12-28, version 0.6.0.
+Read this before changing the code. Last update: 2026-12-30, version 0.6.1.
 
 ## What it does
 JSON model -> validation -> build123d solid -> STEP file, 3D preview, view images. Units: mm. No CNC toolpaths.
@@ -45,7 +45,7 @@ JSON model -> validation -> build123d solid -> STEP file, 3D preview, view image
 - Drawing: text on the sheet is Vietnamese, numbers use a decimal comma. Do not write a size twice (e.g. blind hole depth).
   All shapes have a vertical axis, so X and Y are dimensioned in the top view and Z in the front view.
   A new shape type needs new rules in `Part`.
-  Owner's decision: no sections; tolerances, roughness and threads are free text; no associative DXF dimensions.
+  Owner's decision: follow Vietnamese standards (A4 upright, others landscape; landscape A4 only when chosen); no sections; tolerances, roughness and threads are free text; no associative DXF dimensions.
   DXF text is outlines (HATCH) and line types are named HIDDEN2 / CENTER2, because LibreCAD lost Vietnamese letters and dashes.
 - Measure: distances must use CAD edge data (`curves_from_model`), never mesh points. Cylinder seam edges are skipped.
   Labels need `import vtkmodules.vtkRenderingFreeType`.

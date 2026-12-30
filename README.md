@@ -31,6 +31,7 @@ Rules used: sheet and frame TCVN 7285 (ISO 5457), scales TCVN 7286 (ISO 5455), l
 - Views: front, top (below), left (on the right), and an isometric view if there is space.
 - All positions are measured from the lower left corner and from the bottom face. Equal holes share one text such as `4×Ø5 xuyên suốt` or `2×Ø6 sâu 4`.
 - With more than 12 positions along X or Y, points are numbered and a coordinate table is put on extra sheets.
+- Sheet direction follows TCVN 7285:2003: A4 is upright, A3 to A0 are landscape. **A4 nằm ngang** is an extra choice allowed by ISO 5457:1999/Amd 1:2010 but not by the TCVN; its title block is 120 mm wide.
 - **Khổ giấy: Tự động** uses A4 if the part fits at 1:1 or larger, otherwise A3. The largest standard scale that fits is chosen.
 
 Letters follow ISO 3098 (TCVN 7284) with the included font osifont. No font has to be installed: the PDF contains the font, and in the DXF letters are filled outlines, so they look the same in every CAD program but cannot be edited as text.
@@ -47,7 +48,7 @@ Install the packages once with `python -m pip install -r requirements.txt` (Pyth
 
 ## Desktop GUI
 
-Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.6.0` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
+Launch with `python -m app.gui_app [path-to-model.json]`. The current application version is `0.6.1` (`app/version.py`); this is independent from the JSON `schema_version`. The GUI opens and saves JSON, validates, builds and previews the model, and exports STEP or view PNGs. Undo/Redo are available in the toolbar and use the standard Ctrl+Z/Ctrl+Y shortcuts. The title marks unsaved edits with `*`; opening another file or closing the window asks whether to save, discard, or cancel. Errors are written to the **Log** tab and the status line; the **Errors** lamp in the toolbar blinks red until the Log tab is opened. Export is blocked until the current editor text has been built.
 
 The window opens first and the CAD library loads in the background; Validate, Build and Export are disabled until it is ready.
 

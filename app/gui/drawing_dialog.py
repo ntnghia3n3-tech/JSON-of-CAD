@@ -5,8 +5,9 @@ from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit,
                                QPlainTextEdit)
 
-from app.drawing.sheet import FIELDS, SIZES
+from app.drawing.sheet import A4_LANDSCAPE, FIELDS, SIZES
 
+SIZE_NAMES = {"A4": "A4 (đặt đứng, theo TCVN 7285)", A4_LANDSCAPE: "A4 nằm ngang (theo ISO, không theo TCVN)"}
 REMEMBERED = ("owner", "author", "approver", "material")
 
 
@@ -27,9 +28,9 @@ class DrawingDialog(QDialog):
         self.edits["title"].setText(name)
         self.edits["date"].setText(date.today().strftime("%d/%m/%Y"))
         self.size_box = QComboBox()
-        self.size_box.addItem("Tự động (A4 hoặc A3)", "auto")
+        self.size_box.addItem("Tự động theo TCVN (A4 đứng hoặc A3 ngang)", "auto")
         for size in SIZES:
-            self.size_box.addItem(size, size)
+            self.size_box.addItem(SIZE_NAMES.get(size, size + " (nằm ngang)"), size)
         form.addRow("Khổ giấy", self.size_box)
         self.notes_edit = QPlainTextEdit(str(self.settings.value("drawing/notes", "") or ""))
         self.notes_edit.setPlaceholderText("Mỗi dòng một yêu cầu. Ví dụ:\nDung sai chung theo ISO 2768-m\nĐộ nhám các mặt gia công Ra 3,2\nLỗ Ø5: ta rô M6 suốt chiều dày")

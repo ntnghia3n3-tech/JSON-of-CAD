@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 - 2026-12-30
+
+### Changed
+- Technical drawing: extra sheet size **A4 nằm ngang** with a compact title block. The automatic choice still follows TCVN 7285:2003 (A4 upright, A3 to A0 landscape).
+- The isometric view uses more of the free space.
+
+### Fixed
+- Height extension lines could start outside the part, even outside the frame, when a circle is cut by the edge of the part.
+
 ## 0.6.0 - 2026-12-28
 
 ### Added

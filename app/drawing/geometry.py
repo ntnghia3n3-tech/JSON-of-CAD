@@ -213,7 +213,7 @@ class Part:
         for c in self.curves:
             if isinstance(c, Arc):
                 if (key(c.center[0]), key(c.center[1]), key(c.center[2])) not in bottoms:
-                    add(self.zs, c.center[2], c.center[0] - c.radius)
+                    add(self.zs, c.center[2], c.samples()[:, 0].min())  # of the real arc, not the full circle
                 if not c.closed:
                     arc_ends.update((key(p[0]), key(p[1])) for p in (c.point(0), c.point(1)))
         for c in self.cylinders:

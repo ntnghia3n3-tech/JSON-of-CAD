@@ -86,7 +86,7 @@ def test_many_holes_use_a_table():
     assert "1/2" in texts(d) and "2/2" in texts(d, 1)
 
 
-@pytest.mark.parametrize("size", ["A4", "A3", "A2", "A1", "A0", "auto"])
+@pytest.mark.parametrize("size", ["A4", "A4 ngang", "A3", "A2", "A1", "A0", "auto"])
 def test_everything_is_inside_the_frame(size):
     d = draw(size=size, notes="Làm cùn cạnh sắc\nMột yêu cầu rất dài " * 2, names=True)
     page = d.pages[0]
@@ -106,7 +106,7 @@ def test_number_uses_a_comma():
 
 
 def test_files(tmp_path):
-    d = draw()
+    d = draw(size="A3")
     pdf, dxf = tmp_path / "bản vẽ.pdf", tmp_path / "bản vẽ.dxf"
     write_pdf(d.pages, str(pdf), "Tấm đế")
     write_dxf(d.pages, str(dxf))
@@ -140,7 +140,7 @@ def test_notched_cylinder_and_table_on_a4():
               shape("subtract", "box", [10, 0, 15], length=20, width=6, height=30)])
     assert "R15" in texts(d) or "Ø30" in texts(d)
     d = draw([shape("subtract", "cylinder", [-45 + 6 * i, -20 + 2.5 * i, 0], radius=1, height=20) for i in range(15)],
-             size="A4")
+             size="A4 ngang")
     for page in d.pages:
         assert max(i[4] for i in page.items if i[0] == "line" and i[1] == "KHUNG_TEN") <= page.width
         assert all(i[2] <= page.width - MARGIN for i in page.items if i[0] == "text" and i[5] == 2.5)
@@ -185,3 +185,26 @@ def test_text_outlines():
     xs, ys = [p[0] for p in points], [p[1] for p in points]
     assert min(ys) == pytest.approx(20, abs=0.05) and max(ys) == pytest.approx(23.5, abs=0.05)
     assert (min(xs) + max(xs)) / 2 == pytest.approx(10, abs=0.2)
+
+
+def test_sheet_direction_follows_tcvn_7285():
+    for size in ("A4", "A3", "A2", "A1", "A0"):
+        page = draw(size=size).pages[0]
+        assert (page.width < page.height) == (size == "A4")
+
+
+def test_landscape_a4_is_optional():
+    d = draw(size="A4 ngang")
+    assert (d.pages[0].width, d.pages[0].height, d.ratio) == (297, 210, (1, 1))
+    assert "A4" in texts(d) and "A4 ngang" not in texts(d)
+    assert len(d.warnings) == 1 and "TCVN 7285" in d.warnings[0]
+
+
+def test_auto_size_never_leaves_tcvn():
+    small = [shape("subtract", "box", [30, 0, 0], length=70, width=70, height=30)]
+    assert {draw(o).size for o in ([], small, None)} <= {"A4", "A3"}
+
+
+def test_extension_lines_start_on_the_part():
+    p = draw([shape("subtract", "cylinder", [-50, -30, 0], radius=25, height=6)]).part
+    assert min(p.zs.values()) >= p.low[0] - 1e-6

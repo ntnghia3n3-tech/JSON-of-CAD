@@ -8,7 +8,11 @@ from datetime import date
 
 from app.drawing.geometry import EPS, Part, key, number
 
-SIZES = {"A4": (210, 297), "A3": (420, 297), "A2": (594, 420), "A1": (841, 594), "A0": (1189, 841)}  # TCVN 7285
+# TCVN 7285:2003 (ISO 5457:1999): A4 only upright, A0 to A3 only landscape.
+# ISO 5457:1999/Amd 1:2010 also allows landscape A4; it is offered, but never chosen automatically.
+A4_LANDSCAPE = "A4 ngang"
+SIZES = {"A4": (210, 297), "A3": (420, 297), "A2": (594, 420), "A1": (841, 594), "A0": (1189, 841),
+         A4_LANDSCAPE: (297, 210)}
 SCALES = [(n, 1) for n in (50, 20, 10, 5, 2, 1)] + [(1, n * 10 ** k) for k in range(4) for n in (2, 5, 10)]  # TCVN 7286
 # Layer: (line width mm, dash pattern mm, color index for DXF). Line group 0.5 of TCVN 8-24.
 LAYERS = {
@@ -22,7 +26,13 @@ FIELDS = [  # name, Vietnamese caption, mandatory in TCVN 3821
     ("revision", "Sửa đổi", False), ("material", "Vật liệu", False),
 ]
 MARGIN_LEFT, MARGIN = 20, 10
-BLOCK_W, BLOCK_H = 180, 38
+
+
+def block_size(size):
+    """Width and height of the title block. 180 mm is too wide for a landscape A4 sheet."""
+    return (120, 49) if size == A4_LANDSCAPE else (180, 38)
+
+
 FIRST_ROW, ROW = 10.0, 7.0  # distance of dimension lines from the view and from each other
 ARROW = 3.0
 TEXT = 3.5
@@ -60,7 +70,7 @@ class Drawing:
         self.info = dict(info)
         self.info.setdefault("date", date.today().strftime("%d/%m/%Y"))
         self.measure = measure
-        self.notes = self._wrap_notes([line.strip() for line in notes.splitlines() if line.strip()])
+        self.requirements = [line.strip() for line in notes.splitlines() if line.strip()]
         self.names = names  # view names are not required by TCVN 8-30 in the normal position
         self.warnings = []
         missing = [caption for name, caption, needed in FIELDS if needed and not self.info.get(name)]
@@ -75,13 +85,13 @@ class Drawing:
         for index, page in enumerate(self.pages):
             self._title_block(page, index + 1, len(self.pages))
 
-    def _wrap_notes(self, notes):
+    def _wrap_notes(self, width):
         """Number the requirements and break long ones: their text must never be cut."""
         lines = []
-        for i, note in enumerate(notes):
+        for i, note in enumerate(self.requirements):
             line = "{}.".format(i + 1)
             for word in note.split():
-                if self.measure(line + " " + word, TEXT) > BLOCK_W - 4:
+                if self.measure(line + " " + word, TEXT) > width - 4:
                     lines.append(line)
                     line = "   "
                 line += " " + word
@@ -132,14 +142,18 @@ class Drawing:
         return any((v - low) * scale < 2 * ARROW + self.measure(number(v - low), TEXT) for v in rows)
 
     # --- sheet size and scale --------------------------------------------------------
-    def _block_height(self):
-        return BLOCK_H + (6 * (len(self.notes) + 1) + 4 if self.notes else 0)
+    def _block_height(self, size):
+        """Height of the title block with the technical requirements above it."""
+        width, height = block_size(size)
+        lines = self._wrap_notes(width)
+        return height + (6 * (len(lines) + 1) + 4 if lines else 0)
 
     def _place(self, size, scale):
         """Position of the views for a sheet size and scale, or None if they do not fit."""
         width, height = SIZES[size]
         fw, fh = width - MARGIN_LEFT - MARGIN, height - 2 * MARGIN
         length, depth, tall = (float(v) * scale for v in self.part.size)
+        block_w, block_h = block_size(size)[0], self._block_height(size)
         names = 7 if self.names else 0
         left = FIRST_ROW + ROW * max(len(self.y_rows), len(self.z_rows)) + 2
         self_first_x = FIRST_ROW + (9 if self._short(self.y_rows, key(self.part.low[1]), scale) else 0)
@@ -149,17 +163,17 @@ class Drawing:
         top_block = max(depth + below, 8.0 * len(self.callouts) + 4)
         need_h = 12 + names + tall + gap + top_block
         right_1 = left + length + max(self.callout_width, 4)
-        free_h = fh - self._block_height() - 4
+        free_h = fh - block_h - 4
         # The dimensions may stand beside the title block, the diameter texts must end above it.
         texts_h = 12 + names + tall + gap + 8.0 * len(self.callouts) + 4
         limit = left + length + 4 if texts_h <= free_h else right_1
-        beside = limit <= fw - BLOCK_W - 4 and need_h <= fh
+        beside = limit <= fw - block_w - 4 and need_h <= fh
         if need_w > fw or right_1 > fw or not (beside or need_h <= free_h):
             return None
         space_h = (fh if beside and need_h > free_h else free_h) - need_h
         space_w = min(fw - need_w, fw - right_1)
         if beside and need_h > free_h:
-            space_w = min(space_w, fw - BLOCK_W - 4 - limit)
+            space_w = min(space_w, fw - block_w - 4 - limit)
         x = MARGIN_LEFT + left + min(space_w * 0.35, 30)
         if beside and texts_h <= free_h:
             space_h = min(space_h, free_h - texts_h)
@@ -183,6 +197,9 @@ class Drawing:
         if not choice:
             raise ValueError("Bản vẽ không vừa khổ giấy {}. Hãy chọn khổ lớn hơn.".format(size))
         self.size, self.ratio, self.place = choice
+        self.notes = self._wrap_notes(block_size(self.size)[0])
+        if self.size == A4_LANDSCAPE:
+            self.warnings.append("Khổ A4 nằm ngang theo ISO 5457:1999/Amd 1:2010; TCVN 7285:2003 chỉ cho phép A4 đặt đứng")
         self.scale = self.ratio[0] / self.ratio[1]
 
     # --- frame -----------------------------------------------------------------------
@@ -193,8 +210,8 @@ class Drawing:
         x0, y0, x1, y1 = MARGIN_LEFT, MARGIN, w - MARGIN, h - MARGIN
         page.rect("KHUNG", x0, y0, x1, y1)
         page.rect("KHUNG_TEN", x0 - 5, y0 - 5, x1 + 5, y1 + 5)
-        a4 = self.size == "A4"
-        block = x1 - BLOCK_W
+        a4 = self.size.startswith("A4")
+        block = x1 - block_size(self.size)[0]
         inner = 0 if w / 2 > block else 10  # do not run into the title block
         for a, b, c, d in ((w / 2, y0 - 5, w / 2, y0 + inner), (w / 2, y1 + 5, w / 2, y1 - 10),
                            (x0 - 5, h / 2, x0 + 10, h / 2), (x1 + 5, h / 2, x1 - 10, h / 2)):
@@ -242,7 +259,8 @@ class Drawing:
 
     def _title_block(self, page, sheet, sheets):
         """Data fields of TCVN 3821 (ISO 7200); scale, size and projection in the row above."""
-        x0, y0 = page.width - MARGIN - BLOCK_W, MARGIN
+        block_w, block_h = block_size(self.size)
+        x0, y0 = page.width - MARGIN - block_w, MARGIN
         value = {name: self.info.get(name, "") for name, _, _ in FIELDS}
         caption = {name: text for name, text, _ in FIELDS}
 
@@ -252,24 +270,45 @@ class Drawing:
             if text:
                 self._fit(page, x0 + x + w / 2, y0 + y + (h - 2.8 - min(height, 3.5)) / 2, text, height, w - 2, "center")
 
-        cell(0, 28, 62, 10, caption["material"], value["material"])
-        cell(62, 28, 24, 10, "Tỉ lệ", "{}:{}".format(*self.ratio))
-        cell(86, 28, 20, 10, "Khổ giấy", self.size)
-        cell(106, 28, 20, 10, "Đơn vị", "mm")
-        cell(126, 28, 54, 10, "Phép chiếu góc thứ nhất")
-        cell(0, 18, 48, 10, caption["author"], value["author"])
-        cell(48, 18, 48, 10, caption["approver"], value["approver"])
-        cell(96, 18, 46, 10, "Loại tài liệu", "Bản vẽ chi tiết")
-        cell(142, 18, 38, 10, caption["date"], value["date"])
-        cell(0, 0, 62, 18, caption["owner"], value["owner"])
-        cell(62, 0, 64, 18, caption["title"], value["title"], 5)
-        cell(126, 9, 54, 9, caption["number"], value["number"])
-        cell(126, 0, 18, 9, caption["revision"], value["revision"])
-        cell(144, 0, 18, 9, "Ngôn ngữ", "vi")
-        cell(162, 0, 18, 9, "Tờ", "{}/{}".format(sheet, sheets))
-        page.rect("KHUNG", x0, y0, x0 + BLOCK_W, y0 + BLOCK_H)
+        ratio, sheet_text = "{}:{}".format(*self.ratio), "{}/{}".format(sheet, sheets)
+        projection = "Phép chiếu góc thứ nhất"
+        size = self.size.split()[0]
+        if self.size == A4_LANDSCAPE:
+            cell(0, 40, 60, 9, caption["material"], value["material"])
+            cell(60, 40, 60, 9, projection)
+            cell(0, 31, 22, 9, "Tỉ lệ", ratio)
+            cell(22, 31, 20, 9, "Khổ giấy", size)
+            cell(42, 31, 18, 9, "Đơn vị", "mm")
+            cell(60, 31, 60, 9, "Loại tài liệu", "Bản vẽ chi tiết")
+            cell(0, 22, 60, 9, caption["author"], value["author"])
+            cell(60, 22, 60, 9, caption["approver"], value["approver"])
+            cell(0, 9, 60, 13, caption["owner"], value["owner"])
+            cell(60, 9, 60, 13, caption["title"], value["title"], 5)
+            cell(0, 0, 44, 9, caption["number"], value["number"])
+            cell(44, 0, 30, 9, caption["date"], value["date"])
+            cell(74, 0, 16, 9, caption["revision"], value["revision"])
+            cell(90, 0, 15, 9, "Ngôn ngữ", "vi")
+            cell(105, 0, 15, 9, "Tờ", sheet_text)
+            cx, cy = x0 + 101, y0 + 44.4
+        else:
+            cell(0, 28, 62, 10, caption["material"], value["material"])
+            cell(62, 28, 24, 10, "Tỉ lệ", ratio)
+            cell(86, 28, 20, 10, "Khổ giấy", size)
+            cell(106, 28, 20, 10, "Đơn vị", "mm")
+            cell(126, 28, 54, 10, projection)
+            cell(0, 18, 48, 10, caption["author"], value["author"])
+            cell(48, 18, 48, 10, caption["approver"], value["approver"])
+            cell(96, 18, 46, 10, "Loại tài liệu", "Bản vẽ chi tiết")
+            cell(142, 18, 38, 10, caption["date"], value["date"])
+            cell(0, 0, 62, 18, caption["owner"], value["owner"])
+            cell(62, 0, 64, 18, caption["title"], value["title"], 5)
+            cell(126, 9, 54, 9, caption["number"], value["number"])
+            cell(126, 0, 18, 9, caption["revision"], value["revision"])
+            cell(144, 0, 18, 9, "Ngôn ngữ", "vi")
+            cell(162, 0, 18, 9, "Tờ", sheet_text)
+            cx, cy = x0 + 162, y0 + 32.6
+        page.rect("KHUNG", x0, y0, x0 + block_w, y0 + block_h)
         # Symbol of first-angle projection (TCVN 7582-2): the cone on the left, its left view on the right.
-        cx, cy = x0 + 126 + 36, y0 + 28 + 4.6
         for a, b, c, d in ((-5, -1.5, -5, 1.5), (5, -3, 5, 3), (-5, 1.5, 5, 3), (-5, -1.5, 5, -3)):
             page.line("NET_THAY", cx + a, cy + b, cx + c, cy + d)
         page.line("NET_TAM", cx - 7, cy, cx + 7, cy)
@@ -279,10 +318,10 @@ class Drawing:
         page.line("NET_TAM", ox - 4.5, cy, ox + 4.5, cy)
         page.line("NET_TAM", ox, cy - 4, ox, cy + 4)
         if self.notes and sheet == 1:
-            y = y0 + self._block_height() - 4
+            y = y0 + self._block_height(self.size) - 4
             page.text(x0 + 2, y - 2, "YÊU CẦU KỸ THUẬT", 3.5)
             for i, line in enumerate(self.notes):
-                self._fit(page, x0 + 2, y - 2 - 6 * (i + 1), line, TEXT, BLOCK_W - 4)
+                self._fit(page, x0 + 2, y - 2 - 6 * (i + 1), line, TEXT, block_w - 4)
 
     # --- views -----------------------------------------------------------------------
     def _view(self, page, view, cx, cy, scale, hidden=True):
@@ -413,8 +452,12 @@ class Drawing:
         points = [(x, y) for l in view.lines for x, y in (l[:2], l[2:])]
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         w, h = max(xs) - min(xs), max(ys) - min(ys)
-        right, floor = page.width - MARGIN - 12, MARGIN + self._block_height() + 5
+        right, floor = page.width - MARGIN - 12, MARGIN + self._block_height(self.size) + 5
+        length, depth = (float(v) * self.scale for v in self.part.size[:2])
         spaces = [(self.place["right"] + 6, floor, right, front_y - 10),
+                  # beside the top view, below the diameter texts
+                  (self.place["x"] + length + 8, floor, right,
+                   min(front_y - 10, self.place["top_y"] + depth - 8.0 * len(self.callouts) - 4)),
                   (MARGIN_LEFT + 12, floor, right, self.place["bottom"] - 8)]
         best = None
         for x0, y0, x1, y1 in spaces:
@@ -452,10 +495,13 @@ class Drawing:
             shift = radius * self.scale * math.sqrt(0.5) + 0.8
             first.text(self.px(x) + shift, self.py(y) + shift, ", ".join(names), 2.5)
         columns = [("STT", 12), ("Loại", 16), ("X", 24), ("Y", 24), ("Z", 34), ("Kích thước", 50)]
+        narrow = self.size == A4_LANDSCAPE  # the table stands beside the title block and uses the full height
+        if narrow:
+            columns = [(name, w) for (name, _), w in zip(columns, (10, 14, 20, 20, 28, 40))]
         width = sum(w for _, w in columns)
         w, h = SIZES[self.size]
         top = h - MARGIN - 22
-        per_column = int((top - MARGIN - BLOCK_H - 6) // 6) - 1
+        per_column = int((top - MARGIN - (11 if narrow else block_size(self.size)[1] + 6)) // 6) - 1
         across = max(1, int((w - MARGIN_LEFT - MARGIN - 14 + 8) // (width + 8)))
         index = 0
         while index < len(rows):
@@ -481,7 +527,7 @@ class Drawing:
                     z = number(zs[0] - oz) if zs[0] == zs[1] else "{} ... {}".format(number(zs[0] - oz), number(zs[1] - oz))
                     x = x0
                     for value, (_, cw) in zip((str(index + j + 1), kind, number(px - ox), number(py - oy), z, label), columns):
-                        page.text(x + cw / 2, y - 4.4, value, 2.5, "center")
+                        self._fit(page, x + cw / 2, y - 4.4, value, 2.5, cw - 1, "center")
                         x += cw
                 index += len(part_rows)
         self.warnings.append("Có nhiều điểm cần ghi kích thước: đã dùng bảng tọa độ ở tờ 2 trở đi ({} điểm)".format(len(rows)))
